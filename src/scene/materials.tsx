@@ -34,8 +34,14 @@ interface Recipe {
 }
 
 const DAMP = (dark: number, shine: number): Swap[] => [
-  ["#include <color_fragment>", `#include <color_fragment>\n diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(2)}, airWet );`],
-  ["#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n roughnessFactor *= mix( 1.0, ${shine.toFixed(2)}, airWet );`],
+  [
+    "#include <color_fragment>",
+    `#include <color_fragment>\n diffuseColor.rgb *= mix( 1.0, ${dark.toFixed(2)}, airWet );`,
+  ],
+  [
+    "#include <roughnessmap_fragment>",
+    `#include <roughnessmap_fragment>\n roughnessFactor *= mix( 1.0, ${shine.toFixed(2)}, airWet );`,
+  ],
 ];
 
 /** หิมะเกาะด้านบนของผิว low กับ high คือทิศผิวที่เริ่มเกาะกับเกาะเต็ม patch คือสูตรให้เกาะเป็นหย่อม */
@@ -72,7 +78,10 @@ function airy<M extends THREE.MeshStandardMaterial>(m: M, air: Air, r: Recipe): 
     });
     const swap = (code: string, list: Swap[]) => list.reduce((c, [a, b]) => c.replace(a, () => b), code);
     s.vertexShader = swap(s.vertexShader, [
-      ["#include <common>", "#include <common>\n varying vec3 vAirPos;\n uniform float airTime, airGust, airSnow, airDeep;\n" + SNOW_DRIFT],
+      [
+        "#include <common>",
+        "#include <common>\n varying vec3 vAirPos;\n uniform float airTime, airGust, airSnow, airDeep;\n" + SNOW_DRIFT,
+      ],
       ...(r.vertex ?? []),
       [
         "#include <fog_vertex>",
@@ -108,7 +117,12 @@ export function barkMaterial(air: Air): THREE.MeshStandardMaterial {
   return airy(m, air, {
     kind: "bark",
     // หิมะบนหลังกิ่งหนาขึ้นจริง ไม่ใช่แค่สีขาว
-    vertex: [["#include <begin_vertex>", "#include <begin_vertex>\n transformed.y += airSnow * 0.055 * smoothstep( 0.35, 0.85, objectNormal.y );"]],
+    vertex: [
+      [
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n transformed.y += airSnow * 0.055 * smoothstep( 0.35, 0.85, objectNormal.y );",
+      ],
+    ],
     fragment: [
       SNOW(0.34, 0.72),
       // เปียกแล้วสีเข้มขึ้นอย่างเดียว ผิวยังด้าน
@@ -200,7 +214,10 @@ export function soilMaterial(map: THREE.Texture, air: Air): THREE.MeshStandardMa
     kind: "soil",
     fragment: [
       // หิมะบาง ๆ โรยบนดินก่อนผืนหิมะจะหนา
-      ["#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.92 ), airSnow * smoothstep( 0.25, 0.6, airSnow * 0.6 + airNoise( vAirPos.xz * 4.0 ) * 0.5 ) );"],
+      [
+        "#include <map_fragment>",
+        "#include <map_fragment>\n diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.92 ), airSnow * smoothstep( 0.25, 0.6, airSnow * 0.6 + airNoise( vAirPos.xz * 4.0 ) * 0.5 ) );",
+      ],
       [
         "void main() {",
         `vec2 rings( vec2 p ) {
@@ -220,7 +237,10 @@ export function soilMaterial(map: THREE.Texture, air: Air): THREE.MeshStandardMa
           float pool = smoothstep( 0.60, 0.68, airNoise( vAirPos.xz * 0.42 + 4.0 ) * 0.75 + airNoise( vAirPos.xz * 1.6 ) * 0.25 ) * smoothstep( 0.45, 0.95, airWet );`,
       ],
       damp[0]!,
-      ["#include <roughnessmap_fragment>", `${damp[1]![1]}\n roughnessFactor = mix( roughnessFactor, 0.06, pool );\n diffuseColor.rgb *= mix( 1.0, 0.28, pool );`],
+      [
+        "#include <roughnessmap_fragment>",
+        `${damp[1]![1]}\n roughnessFactor = mix( roughnessFactor, 0.06, pool );\n diffuseColor.rgb *= mix( 1.0, 0.28, pool );`,
+      ],
       [
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
@@ -293,10 +313,17 @@ export function leafMaterial(map: THREE.Texture, air: Air, name: string): THREE.
       LEAF_FALL,
       LEAF_HUES,
       // เกาะเป็นหย่อมตามแผ่นใบ ยังเห็นสีเขียวแทรก
-      SNOW(0.50, 0.95, "0.88 * smoothstep( 0.30, 0.62, airNoise( vMapUv * 130.0 ) * 0.7 + airNoise( vMapUv * 41.0 ) * 0.4 )"),
+      SNOW(
+        0.5,
+        0.95,
+        "0.88 * smoothstep( 0.30, 0.62, airNoise( vMapUv * 130.0 ) * 0.7 + airNoise( vMapUv * 41.0 ) * 0.4 )",
+      ),
       ...DAMP(0.8, 0.55),
       // แสงของใบมาจากทรงพุ่ม ไม่ใช่จากด้านของแผ่น จึงไม่กลับด้านแสงเมื่อเห็นหลังแผ่น
-      ["#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - 1\.0/g, "1.0")],
+      [
+        "#include <normal_fragment_begin>",
+        THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - 1\.0/g, "1.0"),
+      ],
       // ผิวใบด้าน แสงสะท้อนเฉียงของผิวมันทำให้ใบไกล ๆ ซีดเป็นสีเทา ตอนเปียกค่อยมัน
       [
         "#include <lights_physical_fragment>",
@@ -324,7 +351,10 @@ export function leafShadow(map: THREE.Texture, air: Air): THREE.MeshDepthMateria
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { airSeason: air.season, airFoliage: air.foliage });
     const swap = (code: string, list: Swap[]) => list.reduce((c, [a, b]) => c.replace(a, () => b), code);
-    s.vertexShader = swap(s.vertexShader, [["#include <common>", "#include <common>\n attribute vec3 color;"], ...LEAF_VERTEX]);
+    s.vertexShader = swap(s.vertexShader, [
+      ["#include <common>", "#include <common>\n attribute vec3 color;"],
+      ...LEAF_VERTEX,
+    ]);
     s.fragmentShader = swap(s.fragmentShader, [LEAF_NAMES, LEAF_FALL]);
   };
   return m;
@@ -344,7 +374,10 @@ export function snowMaterial(air: Air): THREE.MeshStandardMaterial {
       ],
     ],
     fragment: [
-      ["#include <color_fragment>", "#include <color_fragment>\n diffuseColor.rgb = mix( vec3( 0.56, 0.63, 0.74 ), vec3( 0.74, 0.77, 0.81 ), airNoise( vAirPos.xz * 1.3 ) );"],
+      [
+        "#include <color_fragment>",
+        "#include <color_fragment>\n diffuseColor.rgb = mix( vec3( 0.56, 0.63, 0.74 ), vec3( 0.74, 0.77, 0.81 ), airNoise( vAirPos.xz * 1.3 ) );",
+      ],
       [
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>

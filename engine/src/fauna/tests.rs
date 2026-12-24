@@ -1,6 +1,8 @@
 use super::*;
 use crate::Studio;
 
+mod parts;
+
 const SECONDS: usize = 240;
 
 fn mood(over: impl Fn(&mut Mood)) -> Mood {
@@ -133,9 +135,9 @@ fn squirrels_stay_on_bark() {
             high > 6.0 && low < 2.5 && far > 2.5,
             "ไปไม่ทั่วต้น สูง {high} ต่ำ {low} ไกล {far}"
         );
-        // ตอนกระโดดข้ามกิ่งลอยได้ชั่วครู่
+        // ข้ามกิ่งก็ต้องวิ่งตามผิวไม้
         assert!(
-            loose * 50 < all,
+            loose * 1000 < all,
             "หนา {thickness} หลุดจากผิวไม้ {loose} จาก {all} ไกลสุด {worst}"
         );
     }

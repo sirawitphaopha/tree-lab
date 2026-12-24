@@ -13,7 +13,16 @@ import init, {
   type MeshOut,
 } from "../../engine/pkg/tree_engine.js";
 import wasmUrl from "../../engine/pkg/tree_engine_bg.wasm?url";
-import { ANIMALS, FLOOR_KEYS, TREE_KEYS, type Ask, type FloorSettings, type MeshData, type Params, type Reply } from "./types";
+import {
+  ANIMALS,
+  FLOOR_KEYS,
+  TREE_KEYS,
+  type Ask,
+  type FloorSettings,
+  type MeshData,
+  type Params,
+  type Reply,
+} from "./types";
 
 const ready = init({ module_or_path: wasmUrl });
 let studio: Studio | null = null;
@@ -63,7 +72,12 @@ function work(m: Ask): object {
     case "tree": {
       const s = (studio ??= new Studio());
       const out = withTree(m.ask.params, (p) => s.build(p, m.ask.rough));
-      const give = { wood: read(out.wood()), leaves: read(out.leaves()), solid: read(out.solid()), nest: Array.from(s.nest()) };
+      const give = {
+        wood: read(out.wood()),
+        leaves: read(out.leaves()),
+        solid: read(out.solid()),
+        nest: Array.from(s.nest()),
+      };
       out.free();
       return give;
     }
@@ -76,7 +90,12 @@ function work(m: Ask): object {
     }
     case "floor": {
       const out = withFloor(m.ask, build_floor);
-      const give = { wood: read(out.wood()), leaves: read(out.leaves()), solid: read(out.solid()), soil: read(out.soil()) };
+      const give = {
+        wood: read(out.wood()),
+        leaves: read(out.leaves()),
+        solid: read(out.solid()),
+        soil: read(out.soil()),
+      };
       out.free();
       return give;
     }

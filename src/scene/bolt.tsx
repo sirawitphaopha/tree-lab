@@ -51,7 +51,8 @@ export class Bolt {
           at.push(e.x, e.y, e.z);
         }
         index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
-        if (wide > 0.1 && Math.random() < 0.34) branch(q, wide * 0.45, 3 + Math.floor(Math.random() * 4), (Math.random() - 0.5) * 6);
+        if (wide > 0.1 && Math.random() < 0.34)
+          branch(q, wide * 0.45, 3 + Math.floor(Math.random() * 4), (Math.random() - 0.5) * 6);
         p = q;
         if (p.y < 4) break;
       }

@@ -61,7 +61,11 @@ export class Views {
   go(name: ViewName) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.jump(name);
     const { eye, aim } = this.spots[name];
-    this.trip = { from: [this.camera.position.clone(), this.controls.target.clone()], to: [eye, aim], at: performance.now() };
+    this.trip = {
+      from: [this.camera.position.clone(), this.controls.target.clone()],
+      to: [eye, aim],
+      at: performance.now(),
+    };
   }
 
   cancel() {

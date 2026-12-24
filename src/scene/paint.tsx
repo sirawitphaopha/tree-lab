@@ -14,7 +14,7 @@ function dice(seed: number) {
   let s = seed;
   return (a = 0, b = 1) => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return a + ((s / 4294967296) * (b - a));
+    return a + (s / 4294967296) * (b - a);
   };
 }
 

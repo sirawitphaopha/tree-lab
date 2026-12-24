@@ -1,6 +1,16 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { Animal, BarkData, FloorData, FloorSettings, Params, SheetData, TreeData, WoodsData, ZooData } from "../engine/types";
+import type {
+  Animal,
+  BarkData,
+  FloorData,
+  FloorSettings,
+  Params,
+  SheetData,
+  TreeData,
+  WoodsData,
+  ZooData,
+} from "../engine/types";
 import { Follow } from "./follow";
 import type { Look } from "./look";
 import { dressBark, leafPicture, toGeometry } from "./materials";

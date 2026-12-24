@@ -21,5 +21,10 @@ head.writeUInt32BE(h, 4);
 head.set([8, 6, 0, 0, 0], 8);
 writeFileSync(
   file.replace(/\.rgba$/, ".png"),
-  Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", head), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]),
+  Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    chunk("IHDR", head),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]),
 );

@@ -42,7 +42,10 @@ function treeOf(t: Params) {
 
 let ready: Promise<unknown> | null = null;
 
-export async function wakeLife(): Promise<{ life(f: FloorSettings, t: Params, nest: number[]): LifeSim; height(x: number, z: number, relief: number): number }> {
+export async function wakeLife(): Promise<{
+  life(f: FloorSettings, t: Params, nest: number[]): LifeSim;
+  height(x: number, z: number, relief: number): number;
+}> {
   ready ??= init({ module_or_path: wasmUrl });
   await ready;
   return {

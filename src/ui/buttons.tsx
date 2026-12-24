@@ -86,7 +86,9 @@ export function Chips<T extends string | number>({ label, value, options, onChan
             aria-pressed={on}
             onClick={() => onChange(o.value)}
             className={`min-h-9 cursor-pointer rounded-md border px-3 text-[14px] transition-colors ${
-              on ? "border-bark bg-bark text-night hover:bg-[#dcbd86]" : "border-line bg-raised text-ink hover:border-bark-deep hover:bg-[#35402a]"
+              on
+                ? "border-bark bg-bark text-night hover:bg-[#dcbd86]"
+                : "border-line bg-raised text-ink hover:border-bark-deep hover:bg-[#35402a]"
             }`}
           >
             {o.label}

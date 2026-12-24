@@ -21,9 +21,23 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 const degree = (v: number) => `${Math.round(v)}°`;
 
 /** แถบที่ค่าตั้งต้นคือ 100% และเร่งได้ถึง max เท่า */
-const much = <K extends string>(key: K, label: string, max = 2): Range<K> => ({ key, label, min: 0, max, step: 0.05, show: percent });
+const much = <K extends string>(key: K, label: string, max = 2): Range<K> => ({
+  key,
+  label,
+  min: 0,
+  max,
+  step: 0.05,
+  show: percent,
+});
 /** แถบที่เต็มที่คือ 100% */
-const part = <K extends string>(key: K, label: string): Range<K> => ({ key, label, min: 0, max: 1, step: 0.02, show: percent });
+const part = <K extends string>(key: K, label: string): Range<K> => ({
+  key,
+  label,
+  min: 0,
+  max: 1,
+  step: 0.02,
+  show: percent,
+});
 
 export const SHAPE: Range<TreeKey>[] = [
   { key: "thickness", label: "ความหนากิ่ง", min: 0.6, max: 1.6, step: 0.05, show: percent },
@@ -127,7 +141,9 @@ export const LIVING: Range<LookKey>[] = [
   much("falling", "ใบไม้ร่วง"),
 ];
 
-export const VIEW: Range<LookKey>[] = [{ key: "sharp", label: "ความคมของภาพ", min: 0.4, max: 1, step: 0.05, show: percent }];
+export const VIEW: Range<LookKey>[] = [
+  { key: "sharp", label: "ความคมของภาพ", min: 0.4, max: 1, step: 0.05, show: percent },
+];
 
 export const SOUND: Range<LookKey>[] = [
   part("volume", "ความดังทั้งหมด"),

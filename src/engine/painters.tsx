@@ -4,7 +4,10 @@ import type { BarkData, FloorSettings, Params } from "./types";
 /** ทีมคำนวณหลายเธรด แบ่งลายเปลือกเป็นแถบแล้ววาดพร้อมกัน และปั้นพื้นป่าคู่ขนานไปกับต้นไม้ */
 export class Painters {
   // เหลือเธรดไว้ให้หน้าเว็บกับตัวปั้นต้น
-  private team = Array.from({ length: Math.max(3, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)) }, () => new Engine());
+  private team = Array.from(
+    { length: Math.max(3, Math.min(6, (navigator.hardwareConcurrency || 4) - 2)) },
+    () => new Engine(),
+  );
 
   private get(i: number): Engine {
     const e = this.team[i % this.team.length];
@@ -15,7 +18,9 @@ export class Painters {
   async bark(params: Params, size: number): Promise<BarkData> {
     const n = this.team.length;
     const row = (i: number) => Math.round((size * i) / n);
-    const parts = await Promise.all(this.team.map((e, i) => e.run("bark", { size, from: row(i), to: row(i + 1), params })));
+    const parts = await Promise.all(
+      this.team.map((e, i) => e.run("bark", { size, from: row(i), to: row(i + 1), params })),
+    );
     const join = (pick: (b: BarkData) => Uint8Array) => {
       const all = new Uint8Array(size * size * 4);
       parts.forEach((b, i) => all.set(pick(b), row(i) * size * 4));

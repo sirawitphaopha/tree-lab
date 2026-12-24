@@ -58,7 +58,9 @@ export function useTree(canvas: RefObject<HTMLCanvasElement | null>, onGrab: () 
   const bark = useRef<BarkData | null>(null);
   const push = useRef<Push | null>(null);
   const grab = useRef(onGrab);
-  grab.current = onGrab;
+  useEffect(() => {
+    grab.current = onGrab;
+  }, [onGrab]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -154,7 +156,9 @@ export function useTree(canvas: RefObject<HTMLCanvasElement | null>, onGrab: () 
       push.current = { tree: guard(makeTree), bark: guard(makeBark), floor: guard(makeFloor), woods: guard(makeWoods) };
       setStage("ready");
       if (import.meta.env.DEV && new URLSearchParams(location.search).has("check"))
-        void import("./check/run").then(({ ALL_PARTS, Checker }) => setTimeout(() => void new Checker(s).run([...ALL_PARTS]), 4000));
+        void import("./check/run").then(({ ALL_PARTS, Checker }) =>
+          setTimeout(() => void new Checker(s).run([...ALL_PARTS]), 4000),
+        );
       push.current.bark(start.tree);
     })().catch(fail);
 
@@ -219,5 +223,19 @@ export function useTree(canvas: RefObject<HTMLCanvasElement | null>, onGrab: () 
     changeLook(FIRST_LOOK);
   }, [changeLook]);
 
-  return { stage, error, busy: busy > 0, params, floor, look, size, scene, bark, setParam, setGround, changeLook, reset };
+  return {
+    stage,
+    error,
+    busy: busy > 0,
+    params,
+    floor,
+    look,
+    size,
+    scene,
+    bark,
+    setParam,
+    setGround,
+    changeLook,
+    reset,
+  };
 }

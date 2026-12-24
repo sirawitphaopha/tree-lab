@@ -98,7 +98,10 @@ export class Rain {
   private crowns(air: Air) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, -1]), 3));
+    g.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 1, 0, 1, -1, 0, -1, 1, 0, -1]), 3),
+    );
     g.setAttribute("spot", new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4));
     const m = new THREE.ShaderMaterial({
       uniforms: { airTime: air.time, ambient: air.ambient },

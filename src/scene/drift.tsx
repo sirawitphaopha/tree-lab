@@ -94,7 +94,10 @@ export class Drift {
   private makeQuads(air: Air, count: number, kind: "chip" | "leaf") {
     const g = new THREE.InstancedBufferGeometry();
     g.index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3));
+    g.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3),
+    );
     const seed = new Float32Array(count * 4);
     for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     g.setAttribute("seed", new THREE.InstancedBufferAttribute(seed, 4));
@@ -134,7 +137,14 @@ export class Drift {
            // ใบไม้ผลิเป็นกลีบดอกเล็ก ๆ
            if ( airSeason.x > vSeed.x * 0.98 + 0.01 ) { if ( length( vAt - vec2( 0.0, -0.45 ) ) > 0.5 ) discard; c = mix( vec3( 0.95, 0.50, 0.62 ), vec3( 1.0, 0.86, 0.89 ), vSeed.w ); }`;
     const m = new THREE.ShaderMaterial({
-      uniforms: { airTime: air.time, airGust: air.gust, ambient: air.ambient, glow: air.glow, dry: this.dry, airSeason: air.season },
+      uniforms: {
+        airTime: air.time,
+        airGust: air.gust,
+        ambient: air.ambient,
+        glow: air.glow,
+        dry: this.dry,
+        airSeason: air.season,
+      },
       side: THREE.DoubleSide,
       transparent: true,
       vertexShader: /* glsl */ `

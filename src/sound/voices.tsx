@@ -11,8 +11,8 @@ function whistle(): Note[] {
   return many(3 + Math.floor(r(0, 4)), (i) => {
     const f = base * steps[(i * 2 + Math.floor(base)) % steps.length]!;
     const long = r(0.09, 0.24);
-    const n: Note = { at, long, from: f * r(0.9, 1.1), to: f * r(0.86, 1.2), level: 0.10 };
-    at += long + r(0.03, 0.10);
+    const n: Note = { at, long, from: f * r(0.9, 1.1), to: f * r(0.86, 1.2), level: 0.1 };
+    at += long + r(0.03, 0.1);
     return n;
   });
 }
@@ -36,7 +36,7 @@ function dove(): Note[] {
   return [
     { at: 0, long: 0.28, from: f, to: f * 1.12, level: 0.11 },
     { at: 0.38, long: 0.5, from: f * 1.1, to: f * 0.96, level: 0.13 },
-    { at: 1.05, long: 0.4, from: f, to: f * 0.94, level: 0.10 },
+    { at: 1.05, long: 0.4, from: f, to: f * 0.94, level: 0.1 },
   ];
 }
 
@@ -49,7 +49,7 @@ export const owl = (): Note[] => {
   const f = r(310, 370);
   return [
     { at: 0, long: 0.32, from: f, to: f * 0.95, level: 0.13 },
-    { at: 0.62, long: 0.14, from: f, to: f, level: 0.10 },
+    { at: 0.62, long: 0.14, from: f, to: f, level: 0.1 },
     { at: 0.86, long: 0.62, from: f * 1.03, to: f * 0.88, level: 0.15, shake: [6, 5] },
   ];
 };
@@ -57,16 +57,34 @@ export const owl = (): Note[] => {
 export const frog = (): Note[] => {
   const f = r(170, 420);
   const gap = r(0.16, 0.3);
-  return many(2 + Math.floor(r(0, 5)), (i) => ({ at: i * gap, long: gap * 0.6, from: f, to: f * 1.2, level: 0.06, shake: [r(34, 58), f * 0.42], shape: "triangle" }));
+  return many(2 + Math.floor(r(0, 5)), (i) => ({
+    at: i * gap,
+    long: gap * 0.6,
+    from: f,
+    to: f * 1.2,
+    level: 0.06,
+    shake: [r(34, 58), f * 0.42],
+    shape: "triangle",
+  }));
 };
 
 /** กวางเห่าเตือน สั้นและแหบ */
-export const deerBark = (): Note[] => [{ at: 0, long: 0.22, from: 640, to: 390, level: 0.075, shake: [88, 170], shape: "sawtooth" }];
+export const deerBark = (): Note[] => [
+  { at: 0, long: 0.22, from: 640, to: 390, level: 0.075, shake: [88, 170], shape: "sawtooth" },
+];
 
 /** กระรอกร้องถี่ ๆ */
 export const squirrelChatter = (): Note[] => {
   const n = 5 + Math.floor(r(0, 8));
-  return many(n, (i) => ({ at: i * 0.105, long: 0.05, from: 2400, to: 1250, level: 0.05, shake: [120, 420], shape: "triangle" }));
+  return many(n, (i) => ({
+    at: i * 0.105,
+    long: 0.05,
+    from: 2400,
+    to: 1250,
+    level: 0.05,
+    shake: [120, 420],
+    shape: "triangle",
+  }));
 };
 
 /** จิ้งหรีดหนึ่งตัว ร้องเป็นชุดสามจังหวะ */

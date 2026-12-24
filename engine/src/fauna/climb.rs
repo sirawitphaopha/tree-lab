@@ -8,6 +8,10 @@ use crate::skeleton::{Knot, Limb};
 use crate::traced::Kind;
 
 /// กิ่งเล็กกว่านี้กระรอกไม่ไป เมตร
+/// วิ่งตามเป้าหลังเปลี่ยนกิ่งได้เร็วสุด เมตรต่อวินาที
+const CATCH_UP: f32 = 2.6;
+/// ตามแล้วไม่ใกล้เข้าไปนานเท่านี้ เปลี่ยนใจ วินาที
+const PATIENCE: f32 = 0.5;
 const THIN: f32 = 0.045;
 
 struct Way {
@@ -77,6 +81,43 @@ impl Routes {
         }
         from.p + n * far
     }
+
+    /// กิ่งกับตำแหน่งบนกิ่งที่ผิวอยู่ใกล้จุดนี้ที่สุด ไม่นับโคนที่ยังจมในกิ่งแม่
+    fn nearest(&self, p: V3) -> Option<(usize, f32)> {
+        let spots = self.ways.iter().enumerate().flat_map(|(i, w)| {
+            let from = w.stem.map_or(0, |(_, _, exit)| exit.ceil() as usize + 1);
+            let last = w.path.len().saturating_sub(2);
+            (from..last).map(move |k| (i, k, (w.path[k].p - p).len() - w.path[k].r))
+        });
+        spots
+            .min_by(|a, b| a.2.total_cmp(&b.2))
+            .map(|(i, k, _)| (i, k as f32))
+    }
+
+    /// ก้าวหนึ่งก้าวบนผิวไม้ ก้าวที่จะตกลงซอกลึกหรือพุ่งไปไกลผิดปกติ ไม่ก้าว
+    fn tread(&self, from: V3, step: V3) -> V3 {
+        let to = self.onto_bark(from + step);
+        let far = (to - from).len() > 3.0 * step.len() + 0.06;
+        let sunk = self.field.union(to) < -0.03;
+        if (far || sunk) && self.field.union(from).abs() < 0.09 {
+            from
+        } else {
+            to
+        }
+    }
+
+    /// ดันจุดกลับมาบนผิวไม้ที่ใกล้ที่สุด ตอนข้ามกิ่งจะได้วิ่งอ้อมผิว ไม่ตัดผ่านเนื้อไม้
+    fn onto_bark(&self, mut p: V3) -> V3 {
+        for _ in 0..8 {
+            let d = self.field.union(p);
+            // ห่างเกินนี้ไม่มีผิวไม้ให้เกาะ ปล่อยให้กระโดดข้ามไป
+            if d.abs() < 0.004 || d > 0.6 {
+                break;
+            }
+            p = p - self.field.slope(p, 0.02) * d;
+        }
+        p
+    }
 }
 
 /// กิ่งนี้งอกจากกิ่งไหน
@@ -116,6 +157,10 @@ pub struct Squirrel {
     /// ด้านของกิ่งที่เกาะอยู่
     n: V3,
     p: V3,
+    /// จุดที่ควรอยู่ห่างจากตัวกี่เมตร ข้ามกิ่งแล้วต้องวิ่งตามไปให้ถึงก่อน
+    behind: f32,
+    /// ตามอยู่แต่ไม่ใกล้เข้าไปเลยมานานกี่วินาที
+    late: f32,
     ahead: V3,
     up: V3,
     pace: f32,
@@ -138,6 +183,8 @@ impl Squirrel {
             dir: 1.0,
             n: v3(rng.range(-1.0, 1.0), 0.0, rng.range(0.1, 1.0)).norm(),
             p: V3::default(),
+            behind: 0.0,
+            late: 0.0,
             ahead: UP,
             up: v3(0.0, 0.0, 1.0),
             pace: 0.0,
@@ -186,7 +233,16 @@ impl Squirrel {
         }
         let top = if self.running { 1.9 } else { 0.0 };
         self.pace += (top - self.pace) * (dt * 9.0).min(1.0);
-        self.travel(self.pace * dt, m.deep, routes, rng);
+        let caught = smoothstep(0.35, 0.1, self.behind);
+        if self.late > PATIENCE {
+            // หาทางอ้อมไปไม่ถึง เปลี่ยนใจวิ่งต่อบนกิ่งที่ยืนอยู่
+            self.late = 0.0;
+            if let Some((way, s)) = routes.nearest(self.p) {
+                (self.way, self.s) = (way, s);
+                self.n = (self.p - routes.knot(way, s).0.p).norm();
+            }
+        }
+        self.travel(self.pace * dt * caught, m.deep, routes, rng);
         let (k, axis) = routes.knot(self.way, self.s);
         self.settle(dt, clock, k, axis, routes);
         self.phase = (self.phase + self.pace * dt / (0.34 * self.size)).fract();
@@ -242,14 +298,38 @@ impl Squirrel {
         self.n = side(self.n + spin * dt + UP * (flat * dt * 4.0));
         let p = routes.skin(k, self.n);
         let ahead = axis * self.dir;
-        if self.placed {
-            let soft = (dt * 13.0).min(1.0);
-            self.p = self.p.lerp(p, soft);
-            self.ahead = self.ahead.lerp(ahead, (dt * 10.0).min(1.0)).norm();
-            self.up = self.up.lerp(self.n, soft).norm();
-        } else {
+        if !self.placed {
             (self.p, self.ahead, self.up, self.placed) = (p, ahead, self.n, true);
+            return;
         }
+        let gap = p - self.p;
+        let nearer = (self.behind - gap.len()) / dt.max(1e-4);
+        self.behind = gap.len();
+        self.late = if self.behind < 0.35 {
+            0.0
+        } else if nearer < 0.3 * CATCH_UP {
+            self.late + dt
+        } else {
+            (self.late - dt).max(0.0)
+        };
+        let most = CATCH_UP * dt;
+        let soft = (dt * 13.0).min(1.0);
+        let (mut face, mut up) = (ahead, self.n);
+        if self.behind * soft <= most {
+            self.p = routes.tread(self.p, gap * soft);
+        } else {
+            // เพิ่งเปลี่ยนกิ่ง วิ่งไปตามผิวไม้ เป้าอยู่หลังกิ่งพอดีให้อ้อมข้างใดข้างหนึ่ง
+            up = routes.field.slope(self.p, 0.03);
+            let along = gap - up * gap.dot(up);
+            face = if along.len() > 0.15 * self.behind {
+                along.norm()
+            } else {
+                (self.ahead - up * self.ahead.dot(up)).norm()
+            };
+            self.p = routes.tread(self.p, face * most);
+        }
+        self.ahead = self.ahead.lerp(face, (dt * 10.0).min(1.0)).norm();
+        self.up = self.up.lerp(up, soft).norm();
     }
 
     pub fn pose(&self, clock: f32) -> (Pose, Vec<Turn>) {
@@ -302,6 +382,11 @@ impl Squirrel {
             ),
         ];
         (root, turns)
+    }
+
+    #[cfg(test)]
+    pub fn behind(&self) -> f32 {
+        self.behind
     }
 
     #[cfg(test)]

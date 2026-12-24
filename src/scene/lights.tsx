@@ -70,7 +70,10 @@ export class Lights {
     const pale = grayOf(d.skyLight);
     // หิมะสะท้อนแสงขึ้นมาทั้งป่า และแสงฟ้าไม่ย้อมเขียวจากใบไม้
     const white = a.snow.value;
-    this.dome.color.copy(d.skyLight).lerp(pale, gray * 0.6).lerp(pale.clone().multiplyScalar(1.12), white * 0.85);
+    this.dome.color
+      .copy(d.skyLight)
+      .lerp(pale, gray * 0.6)
+      .lerp(pale.clone().multiplyScalar(1.12), white * 0.85);
     this.dome.groundColor.copy(d.groundLight).lerp(pale, white * 0.55);
     this.dome.intensity = fill + flash * 7;
     this.bounce.color.copy(d.skyLight).lerp(WHITE, 0.25);
@@ -84,7 +87,14 @@ export class Lights {
     haze.multiplyScalar(gloom).lerp(WHITE, flash * 0.12);
     this.fog.color.copy(haze);
     this.fog.density = 0.0078 + 0.046 * Math.pow(n.fog, 1.4) + 0.004 * n.rain;
-    return { toLight, haze, gloom, sunlight, moonlight, beam: byDay ? d.sunPower * dim * dim * l.sun : 0.42 * moonlight };
+    return {
+      toLight,
+      haze,
+      gloom,
+      sunlight,
+      moonlight,
+      beam: byDay ? d.sunPower * dim * dim * l.sun : 0.42 * moonlight,
+    };
   }
 
   /** ไฟคงที่ของฉากพื้นเรียบ คืนทิศของแสงหลัก */

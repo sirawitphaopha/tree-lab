@@ -63,7 +63,8 @@ function shapes(s: TreeScene): string[] {
     const b = g.boundingBox!;
     const size = b.getSize(new THREE.Vector3());
     if (![size.x, size.y, size.z].every(Number.isFinite)) bad.push("ตำแหน่งของเนื้อไม้เป็นตัวเลขเพี้ยน");
-    else if (size.y < 9 || size.y > 24 || Math.max(size.x, size.z) > 34) bad.push(`ขนาดต้นผิดปกติ กว้าง ${size.x.toFixed(1)} สูง ${size.y.toFixed(1)} ลึก ${size.z.toFixed(1)} เมตร`);
+    else if (size.y < 9 || size.y > 24 || Math.max(size.x, size.z) > 34)
+      bad.push(`ขนาดต้นผิดปกติ กว้าง ${size.x.toFixed(1)} สูง ${size.y.toFixed(1)} ลึก ${size.z.toFixed(1)} เมตร`);
   } else bad.push("ไม่มีเนื้อไม้ในฉาก");
   s.scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || !o.visible) return;
@@ -85,8 +86,14 @@ function creatures(s: TreeScene): string[] {
       const w = s.world.animals.where(name, i);
       if (!w) continue;
       if (![w.at.x, w.at.y, w.at.z, w.size].every(Number.isFinite)) bad.push(`${name} ตัวที่ ${i} ตำแหน่งเพี้ยน`);
-      else if (Math.hypot(w.at.x, w.at.z) > 40 || w.at.y < -4 || w.at.y > 22 || w.size > 3) bad.push(`${name} ตัวที่ ${i} หลุดออกนอกป่า`);
-      else if (["deer", "rabbit", "hedgehog"].includes(name) && w.size > 0.1 && Math.abs(w.at.y - s.world.walkable(w.at.x, w.at.z)) > 0.45) bad.push(`${name} ตัวที่ ${i} ลอยหรือจมดิน`);
+      else if (Math.hypot(w.at.x, w.at.z) > 40 || w.at.y < -4 || w.at.y > 22 || w.size > 3)
+        bad.push(`${name} ตัวที่ ${i} หลุดออกนอกป่า`);
+      else if (
+        ["deer", "rabbit", "hedgehog"].includes(name) &&
+        w.size > 0.1 &&
+        Math.abs(w.at.y - s.world.walkable(w.at.x, w.at.z)) > 0.45
+      )
+        bad.push(`${name} ตัวที่ ${i} ลอยหรือจมดิน`);
     }
   }
   return bad;
@@ -120,6 +127,7 @@ export function still(s: TreeScene, at: number): Uint8Array {
 export function changedPixels(a: Uint8Array, b: Uint8Array): number {
   if (a.length !== b.length) return Infinity;
   let n = 0;
-  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 18) n++;
+  for (let i = 0; i < a.length; i += 4)
+    if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 18) n++;
   return n;
 }

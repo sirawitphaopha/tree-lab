@@ -8,7 +8,8 @@ export async function inspectGlb(file: ArrayBuffer) {
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const m = o.material as THREE.MeshStandardMaterial;
-    const size = (t: THREE.Texture | null) => (t ? `${(t.image as { width: number }).width}x${(t.image as { height: number }).height}` : "ไม่มี");
+    const size = (t: THREE.Texture | null) =>
+      t ? `${(t.image as { width: number }).width}x${(t.image as { height: number }).height}` : "ไม่มี";
     parts.push({
       name: o.name,
       triangles: (o.geometry.index?.count ?? 0) / 3,
@@ -20,5 +21,12 @@ export async function inspectGlb(file: ArrayBuffer) {
     });
   });
   const box = new THREE.Box3().setFromObject(scene);
-  return { mb: +(file.byteLength / 1048576).toFixed(1), size: box.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(1)), parts };
+  return {
+    mb: +(file.byteLength / 1048576).toFixed(1),
+    size: box
+      .getSize(new THREE.Vector3())
+      .toArray()
+      .map((v) => +v.toFixed(1)),
+    parts,
+  };
 }

@@ -1,4 +1,10 @@
 import * as THREE from "three";
+import type { Look } from "./look";
+import { weighSeasons } from "./seasons";
+import type { Climate } from "./weather";
+
+/** แถบหิมะทับถม 1 หนากี่เมตร */
+const HEAP_M = 0.46;
 
 /** สภาพอากาศที่วัสดุทุกชิ้นอ่านร่วมกัน เปลี่ยนที่เดียวทั้งฉากเปลี่ยนตาม */
 export interface Air {
@@ -78,3 +84,23 @@ export const SNOW_DRIFT = /* glsl */ `
     float wave = sin( p.x * 0.9 ) * sin( p.y * 1.1 ) * 0.14 + sin( p.x * 0.31 + p.y * 0.23 ) * 0.10;
     return ( 0.86 + wave ) * mix( 0.35, 1.0, smoothstep( 0.9, 3.0, length( p ) ) );
   }`;
+
+/** ส่งอากาศและฤดูของจังหวะนี้ให้วัสดุทุกชิ้น ในสตูดิโอไม่มีฝนกับหิมะ */
+export function breathe(a: Air, l: Look, n: Climate, dt: number) {
+  const forest = l.place === "forest";
+  a.time.value += dt;
+  a.gust.value = n.gust;
+  a.wet.value = forest ? n.wet : 0;
+  a.rain.value = forest ? n.rain : 0;
+  a.deep.value = forest ? n.deep * HEAP_M : 0;
+  // กิ่งกับใบขาวเต็มที่ตั้งแต่หิมะบนพื้นหนาราวฝ่ามือ
+  a.snow.value = forest ? Math.min(1, n.deep * 2.2) : 0;
+  weighSeasons(l.season, a.season.value);
+  a.foliage.value.set(l.petals, l.bare);
+}
+
+/** หิมะตรงจุดนี้หนาเป็นกี่เท่า สูตรเดียวกับ airDrift ข้างบนและ terrain::drift */
+export function heapShape(x: number, z: number) {
+  const wave = Math.sin(x * 0.9) * Math.sin(z * 1.1) * 0.14 + Math.sin(x * 0.31 + z * 0.23) * 0.1;
+  return (0.86 + wave) * (0.35 + 0.65 * THREE.MathUtils.smoothstep(Math.hypot(x, z), 0.9, 3));
+}

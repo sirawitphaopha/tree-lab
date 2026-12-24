@@ -2,6 +2,8 @@
 
 mod evergreen;
 mod kinds;
+#[cfg(test)]
+mod tests;
 
 use crate::FloorParams;
 use crate::atlas::Cell;

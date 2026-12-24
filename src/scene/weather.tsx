@@ -41,7 +41,17 @@ export const CYCLE: [Weather, number][] = [
 ];
 
 /** ความเร็วเข้าหาค่าเป้าหมายต่อวินาที เปียกเร็วแต่แห้งช้า */
-const RISE: Climate = { cloud: 0.55, rain: 0.6, fog: 0.4, gust: 0.7, wet: 0.35, lightning: 1, rainbow: 0.22, snow: 0.5, deep: 0.3 };
+const RISE: Climate = {
+  cloud: 0.55,
+  rain: 0.6,
+  fog: 0.4,
+  gust: 0.7,
+  wet: 0.35,
+  lightning: 1,
+  rainbow: 0.22,
+  snow: 0.5,
+  deep: 0.3,
+};
 
 /** ขยับอากาศตอนนี้เข้าหาที่ตั้งไว้ คืน true ถ้ายังไม่ถึง */
 export function approach(now: Climate, goal: Climate, dt: number): boolean {

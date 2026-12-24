@@ -41,7 +41,21 @@ export class Checker {
   private box = document.createElement("div");
 
   constructor(readonly s: TreeScene) {
-    Object.assign(this.box.style, { position: "fixed", left: "12px", bottom: "44px", zIndex: "50", maxWidth: "560px", maxHeight: "60vh", overflow: "auto", padding: "10px 14px", borderRadius: "8px", background: "rgb(12 16 8 / .92)", color: "#e8e4d2", fontSize: "14px", whiteSpace: "pre-wrap" });
+    Object.assign(this.box.style, {
+      position: "fixed",
+      left: "12px",
+      bottom: "44px",
+      zIndex: "50",
+      maxWidth: "560px",
+      maxHeight: "60vh",
+      overflow: "auto",
+      padding: "10px 14px",
+      borderRadius: "8px",
+      background: "rgb(12 16 8 / .92)",
+      color: "#e8e4d2",
+      fontSize: "14px",
+      whiteSpace: "pre-wrap",
+    });
     this.box.setAttribute("data-check", "");
     document.body.append(this.box);
     const error = console.error;
@@ -70,7 +84,9 @@ export class Checker {
   }
 
   bar(key: string, section: string) {
-    const box = [...document.querySelectorAll("aside section")].find((e) => e.querySelector("h2")?.textContent === section);
+    const box = [...document.querySelectorAll("aside section")].find(
+      (e) => e.querySelector("h2")?.textContent === section,
+    );
     return (box ?? document).querySelector<HTMLInputElement>(`input[data-slider="${key}"]`);
   }
 
@@ -101,7 +117,9 @@ export class Checker {
 
   /** กลับไปค่าตั้งต้นในป่า ทุกชุดเริ่มจากจุดเดียวกัน ผลจึงเหมือนกันทุกครั้ง */
   private async fresh() {
-    [...document.querySelectorAll<HTMLButtonElement>("aside button")].find((b) => b.innerText.trim() === "คืนค่าตั้งต้น")?.click();
+    [...document.querySelectorAll<HTMLButtonElement>("aside button")]
+      .find((b) => b.innerText.trim() === "คืนค่าตั้งต้น")
+      ?.click();
     await rest(700);
     await this.idle();
     this.s.world.settle();
@@ -118,10 +136,17 @@ export class Checker {
         await suites[p](this);
       }
     } catch (e) {
-      this.report.faults.push({ where: this.report.step, what: `ตัวตรวจล้ม ${e instanceof Error ? (e.stack ?? e.message) : String(e)}` });
+      this.report.faults.push({
+        where: this.report.step,
+        what: `ตัวตรวจล้ม ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`,
+      });
     }
     this.report.done = true;
-    this.say(this.report.faults.length ? "เสร็จ มีจุดผิด" : `เสร็จ ผ่านหมด\n${this.report.notes.join("\n")}\nรีเฟรชหน้าเพื่อกลับไปค่าที่ตั้งไว้เดิม`);
+    this.say(
+      this.report.faults.length
+        ? "เสร็จ มีจุดผิด"
+        : `เสร็จ ผ่านหมด\n${this.report.notes.join("\n")}\nรีเฟรชหน้าเพื่อกลับไปค่าที่ตั้งไว้เดิม`,
+    );
     return this.report;
   }
 }
@@ -129,7 +154,21 @@ export class Checker {
 /** ค่าอากาศทุกแบบต้องตั้งครบทุกช่อง ไม่งั้นกดแล้วค่าเก่าค้าง */
 export function climatesAreWhole(): string[] {
   const keys = Object.keys(CLIMATES.clear);
-  return (Object.keys(CLIMATES) as Weather[]).flatMap((w) => keys.filter((k) => typeof (CLIMATES[w] as unknown as Record<string, unknown>)[k] !== "number").map((k) => `${w} ไม่มีค่า ${k}`));
+  return (Object.keys(CLIMATES) as Weather[]).flatMap((w) =>
+    keys
+      .filter((k) => typeof (CLIMATES[w] as unknown as Record<string, unknown>)[k] !== "number")
+      .map((k) => `${w} ไม่มีค่า ${k}`),
+  );
 }
 
-export const ALL_PARTS = ["prove", "bars", "effects", "skies", "views", "buttons", "longRun", "ends", "everything"] as const;
+export const ALL_PARTS = [
+  "prove",
+  "bars",
+  "effects",
+  "skies",
+  "views",
+  "buttons",
+  "longRun",
+  "ends",
+  "everything",
+] as const;

@@ -1,0 +1,142 @@
+# tree-lab
+
+[ไทย](README.md) | **English**
+
+![version](https://img.shields.io/badge/version-0.1.1-2f7d5d)
+![Rust](https://img.shields.io/badge/Rust-2024%20edition-b7410e?logo=rust)
+![three.js](https://img.shields.io/badge/three.js-0.188-black?logo=threedotjs)
+![WebAssembly](https://img.shields.io/badge/WebAssembly-SIMD-654ff0?logo=webassembly&logoColor=white)
+
+[One photograph of an old tree](https://www.pexels.com/photo/green-leafed-tree-38136/) by [vee terzy](https://www.pexels.com/@veeterzy/), rebuilt as a 3D model, with a living forest around it. Turn it in your browser, change the hour, the season and the weather, follow a deer or watch a bird sit on its eggs, then save the tree as a `.glb` file for a game or for Blender.
+
+Nothing in the forest is a downloaded asset. The bark, the leaves, the animals and every sound are made by code: Rust compiled to WebAssembly shapes them, three.js draws them, Web Audio plays them.
+
+<p align="center">
+  <img src="docs/shots/01-sai.png" width="820" alt="A large mossy tree in a sunlit clearing, with many kinds of trees around it"><br>
+  <em>Mid-morning in the clearing.</em>
+</p>
+
+## What is in it
+
+- **The tree.** The main limbs follow the photo; the forks are fused into one solid skin instead of tubes pushed into each other. You can lay the photo over the model and compare.
+- **Things that grow on it.** Cushions of moss, ferns, small plants, orchids, hanging lichen, bracket fungi, and a woven nest with eggs.
+- **The forest.** Grass, weeds, wildflowers, saplings, stones, mushrooms and fallen logs, ringed by nine different kinds of tree.
+- **Time.** Dawn to night with sun, moon, stars, light shafts and morning mist.
+- **Seasons.** Blossom in spring, green in summer, leaves turning one by one in autumn, bare branches in winter. Bamboo, palms and firs stay green, as they should.
+- **Weather.** Clear, cloudy, rain, storm, after the rain, fog and snow. Snow piles up until it buries the grass.
+- **Animals.** Deer, rabbits, hedgehogs, squirrels that run along the real branches, and birds. One pair takes turns sitting on the eggs. Butterflies, bees and dragonflies by day, fireflies by night.
+- **Sound.** Wind, rain, thunder, birdsong, insects and frogs, all synthesised live and following the hour and the weather.
+
+| | |
+|---|---|
+| ![Snow covering the clearing](docs/shots/07-hima.png) | ![Autumn colours](docs/shots/06-baimai-ruang.png) |
+| Snow, deep enough to bury the grass | Autumn |
+| ![Night with a moon and fireflies](docs/shots/03-klangkhuen-chan.png) | ![A bird sitting in the nest](docs/shots/09-nok-kok-khai.png) |
+| Moonlight and fireflies | One of the pair on the nest |
+
+## Run it
+
+There is no hosted copy yet, so it runs on your own computer. You need:
+
+- [Node.js](https://nodejs.org) (made with version 24)
+- [Rust](https://rustup.rs) with the WebAssembly target
+- `wasm-bindgen` at exactly the version named in `engine/Cargo.toml`
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+
+git clone https://github.com/sirawitphaopha/tree-lab.git
+cd tree-lab
+npm install
+npm run wasm
+npm run dev
+```
+
+Then open <http://localhost:3910>. The panel and buttons are in Thai. Sound starts after your first click, because browsers do not allow it earlier.
+
+## Using it
+
+- **Drag** to turn, **scroll** to zoom. The top row has ready-made views and buttons that follow an animal; press one again for the next animal of that kind.
+- **The panel on the right** holds 75 sliders in groups that fold. Everything can be changed, and anything set to 0% is gone completely.
+- **Time, season and weather** can be set by hand or left to run on their own.
+- **Slow computer?** Lower the image sharpness slider (ความคมของภาพ) first.
+- **Your settings are remembered** in the browser.
+
+### The `.glb` file
+
+Save it from the panel. It holds the tree alone, with its bark, leaves, nest and the plants growing on it. The ground, the season, the snow and the animals are not included. At the default settings it is about 62 MB; lower the polygon detail slider (ความละเอียดโพลีกอน) for a smaller file.
+
+## How it works
+
+1. The limbs were traced from the photo by hand, then given depth.
+2. Rust wraps a surface around them. Near a fork it measures the distance to every limb and walks out one continuous skin, so branches grow into each other.
+3. Bark and leaf images are painted by code. The bark tiles without a seam and is matte, wet or dry.
+4. The heavy work runs in background threads, so the view keeps turning while a tree is rebuilt.
+5. Animals are one skin over a set of joints. Rust decides where each one goes and how it stands; the graphics card bends the skin.
+
+## How the code is laid out
+
+| Part | Where | Made with |
+|---|---|---|
+| Limbs, forks, bark surface | `engine/src/` `traced.rs` `skeleton.rs` `field.rs` `nets.rs` `wood.rs` | Rust |
+| Bark, leaf, flower and wing images | `engine/src/bark.rs` `atlas.rs` `atlas/` | Rust |
+| Plants on the tree, nest | `engine/src/decor.rs` `nest.rs` | Rust |
+| Ground and surrounding forest | `engine/src/terrain.rs` `floor.rs` `props.rs` `woods/` | Rust |
+| Animals, their bodies and habits | `engine/src/fauna/` | Rust |
+| Insects and fireflies | `engine/src/life.rs` | Rust |
+| Light, sky, weather, seasons, camera | `src/scene/` | three.js |
+| Sound | `src/sound/` | Web Audio |
+| Panel and buttons | `src/ui/` | React and Tailwind |
+| Page checker | `src/check/` | |
+
+Every file in `src/` ends in `.tsx`, even the ones without any interface. Some download managers take `.ts` for a video file and steal it from the browser, which leaves a blank page.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the page at port 3910 |
+| `npm run wasm` | Rebuild the WebAssembly; needed after every change in `engine/` |
+| `npm run build` | Check types and build the page into `dist/` |
+| `npm run check` | Check types only |
+| `npm run check:size` | List files that have grown too long |
+| `cargo test --release` in `engine/` | Run the 56 Rust tests |
+| `cargo clippy --all-targets` in `engine/` | Lint; there should be no warnings |
+
+## Tests
+
+- **56 Rust tests**, all passing, covering all 36 source files. Each file was broken on purpose once, and a test noticed every time. They cover the shape of the tree, every slider at both ends, seamless and matte bark, and animals that stay on the ground or on the bark.
+- **A page checker.** Open <http://localhost:3910/?check=1> while the development server is running and leave it for about three minutes. It moves every slider to both ends, presses every button, visits every view, and tries 140 combinations of weather, hour and season. A slider that changes nothing on screen counts as broken. It first breaks the page in six ways to prove it can notice. The last full run made 449 checks with no faults, on a GTX 1650 in Chrome.
+
+**Not tried yet:** opening the `.glb` in Blender or a game engine, and running on a real phone.
+
+## Performance
+
+The opening view took about 25 ms a frame on a GTX 1650, measured before the animals were given fur. Storms and deep snow are heavier. With every slider at its maximum the scene has 4.3 million triangles and takes 82 ms a frame.
+
+## Built with
+
+Everything here is open source. None of it is copied into this repository; `npm` and `cargo` fetch it when you install.
+
+|  | Version | Used for | License |
+|---|---|---|---|
+| [Rust](https://www.rust-lang.org) | edition 2024 | Shapes the tree, the forest and the animals | MIT / Apache-2.0 |
+| [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) | 0.2.130 | Connects Rust to the page | MIT / Apache-2.0 |
+| [three.js](https://threejs.org) | 0.188 | Draws the 3D scene and writes the `.glb` | MIT |
+| [React](https://react.dev) | 19.3 | The panel and buttons | MIT |
+| [Tailwind CSS](https://tailwindcss.com) | 4.3 | Styling | MIT |
+| [Vite](https://vite.dev) | 8.4 | Development server and build | MIT |
+| [TypeScript](https://www.typescriptlang.org) | 7.1 | Type checking | Apache-2.0 |
+| [Sarabun](https://fonts.google.com/specimen/Sarabun) | 5.3 (Fontsource) | Thai and Latin text | OFL-1.1 |
+| [Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono) | 5.3 (Fontsource) | Numbers | OFL-1.1 |
+
+## Thanks
+
+This project began with one picture. Thank you to **[vee terzy](https://www.pexels.com/@veeterzy/)**, who took [Green Leafed Tree](https://www.pexels.com/photo/green-leafed-tree-38136/) and shared it on Pexels for anyone to use. The shape of the tree and the colours of its bark come from that photo.
+
+A copy is kept in `public/reference.jpg` so you can lay it over the model and compare. It is used under the [Pexels license](https://www.pexels.com/license/) and still belongs to its photographer. vee terzy has no part in this project and has not endorsed it.
+
+## License
+
+No license has been chosen yet.

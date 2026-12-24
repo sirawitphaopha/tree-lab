@@ -27,7 +27,13 @@ export class Animals {
 
   constructor(zoo: ZooData, air: Air) {
     this.herds = zoo.zoo.map(({ skin, joints }, kind) => {
-      const poses = new THREE.DataTexture(new Float32Array(joints * 16 * MOST), joints * 4, MOST, THREE.RGBAFormat, THREE.FloatType);
+      const poses = new THREE.DataTexture(
+        new Float32Array(joints * 16 * MOST),
+        joints * 4,
+        MOST,
+        THREE.RGBAFormat,
+        THREE.FloatType,
+      );
       const mesh = new THREE.InstancedMesh(toGeometry(skin), furMaterial(air, poses), MOST);
       mesh.count = 0;
       mesh.frustumCulled = false;
@@ -36,7 +42,10 @@ export class Animals {
       const c = new THREE.Color();
       for (let i = 0; i < MOST; i++) {
         mesh.setMatrixAt(i, this.spot.identity());
-        mesh.setColorAt(i, name === "bird" ? c.set(PLUMAGE[i % PLUMAGE.length]!) : c.setScalar(0.86 + 0.28 * ((i * 0.618) % 1)));
+        mesh.setColorAt(
+          i,
+          name === "bird" ? c.set(PLUMAGE[i % PLUMAGE.length]!) : c.setScalar(0.86 + 0.28 * ((i * 0.618) % 1)),
+        );
       }
       this.group.add(mesh);
       return { name, mesh, poses, each: joints * 16 };
@@ -50,7 +59,8 @@ export class Animals {
       const all = life.animals(kind);
       // ตัวที่ซ่อนอยู่ท้ายแถวเสมอ ไม่ต้องส่งไปวาด
       let shown = Math.min(MOST, all.length / h.each);
-      while (shown > 0 && Math.hypot(...all.subarray((shown - 1) * h.each + 8, (shown - 1) * h.each + 11)) < 0.02) shown--;
+      while (shown > 0 && Math.hypot(...all.subarray((shown - 1) * h.each + 8, (shown - 1) * h.each + 11)) < 0.02)
+        shown--;
       h.mesh.count = shown;
       h.mesh.visible = shown > 0;
       if (!shown) return;

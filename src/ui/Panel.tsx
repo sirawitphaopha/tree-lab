@@ -2,7 +2,24 @@ import { useState, type ReactNode } from "react";
 import type { FloorKey, FloorSettings, Params, TreeKey } from "../engine/types";
 import type { Look } from "../scene/look";
 import { CLIMATES, type Weather } from "../scene/weather";
-import { AIR, BARK, FLOOR, GROWTH, HOURS, LEAVES, LIVING, SEASON, SEASONS, SHAPE, SOUND, TIME, VIEW, WEATHERS, type LookKey, type Range } from "./controls";
+import {
+  AIR,
+  BARK,
+  FLOOR,
+  GROWTH,
+  HOURS,
+  LEAVES,
+  LIVING,
+  SEASON,
+  SEASONS,
+  SHAPE,
+  SOUND,
+  TIME,
+  VIEW,
+  WEATHERS,
+  type LookKey,
+  type Range,
+} from "./controls";
 import { Chips, Choice, MainButton, PlainButton, Tick } from "./buttons";
 import { Slider } from "./Slider";
 
@@ -27,7 +44,9 @@ const atHour = (hour: number) => HOURS.find((h) => Math.abs(h.value - hour) < 0.
 
 export function Panel(p: Props) {
   const list = <K extends string>(ranges: Range<K>[], values: Record<K, number>, set: (key: K, v: number) => void) =>
-    ranges.map(({ key, show, ...r }) => <Slider key={key} name={key} {...r} value={values[key]} text={show(values[key])} onChange={(v) => set(key, v)} />);
+    ranges.map(({ key, show, ...r }) => (
+      <Slider key={key} name={key} {...r} value={values[key]} text={show(values[key])} onChange={(v) => set(key, v)} />
+    ));
   const setLook = (key: LookKey, v: number) => p.onLook({ [key]: v });
   const weather = (w: Weather) => p.onLook({ weather: w, ...CLIMATES[w] });
   // กดหนาวแล้วหิมะตกเลย กดฤดูอื่นหิมะหยุดและละลาย
@@ -45,7 +64,12 @@ export function Panel(p: Props) {
           {list(TIME, p.look, setLook)}
         </Section>
         <Section title="ฤดู" open>
-          <Chips label="ฤดู" value={SEASONS.find((s) => Math.abs(s.value - (p.look.season % 4)) < 0.06)?.value ?? -1} options={SEASONS} onChange={season} />
+          <Chips
+            label="ฤดู"
+            value={SEASONS.find((s) => Math.abs(s.value - (p.look.season % 4)) < 0.06)?.value ?? -1}
+            options={SEASONS}
+            onChange={season}
+          />
           <Tick label="ฤดูเปลี่ยนเอง" on={p.look.seasonRuns} onChange={(seasonRuns) => p.onLook({ seasonRuns })} />
           {list(SEASON, p.look, setLook)}
         </Section>
@@ -61,7 +85,9 @@ export function Panel(p: Props) {
         <Section title="สัตว์ แมลง และของที่ปลิว">{list(LIVING, p.look, setLook)}</Section>
         <Section title="ทรงต้น">
           {list(SHAPE, p.params, p.onParam)}
-          <PlainButton onClick={() => p.onParam("seed", 1 + Math.floor(Math.random() * 99_999))}>สุ่มกิ่งเล็กและใบใหม่</PlainButton>
+          <PlainButton onClick={() => p.onParam("seed", 1 + Math.floor(Math.random() * 99_999))}>
+            สุ่มกิ่งเล็กและใบใหม่
+          </PlainButton>
         </Section>
         <Section title="เปลือกไม้">{list(BARK, p.params, p.onParam)}</Section>
         <Section title="ใบ">{list(LEAVES, p.params, p.onParam)}</Section>

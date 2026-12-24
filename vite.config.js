@@ -28,8 +28,12 @@ function devshot() {
 }
 
 export default defineConfig({
-  plugins: [// โค้ดทุกไฟล์ใช้นามสกุล .tsx เพราะ IDM ดัก .ts ไปโหลดเป็นวิดีโอ จึงต้องบอกว่าไฟล์ไหนเป็นหน้าจอจริง
-    react({ include: /\/src\/(ui\/.+|App|main|useTree)\.tsx$/ }), tailwindcss(), devshot()],
+  plugins: [
+    // โค้ดทุกไฟล์ใช้นามสกุล .tsx เพราะ IDM ดัก .ts ไปโหลดเป็นวิดีโอ จึงต้องบอกว่าไฟล์ไหนเป็นหน้าจอจริง
+    react({ include: /\/src\/(ui\/.+|App|main|useTree)\.tsx$/ }),
+    tailwindcss(),
+    devshot(),
+  ],
   server: { port: 3910, strictPort: true, host: "127.0.0.1", watch: { ignored: ["**/engine/target/**"] } },
   worker: { format: "es" },
   build: { target: "es2023", chunkSizeWarningLimit: 1200 },

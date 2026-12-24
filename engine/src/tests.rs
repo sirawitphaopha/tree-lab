@@ -7,6 +7,9 @@ use crate::{
     mesh::Mesh,
 };
 
+mod greenery;
+mod shapes;
+
 fn check_mesh(m: &Mesh) {
     let n = m.positions.len() / 3;
     assert!(n > 0, "ตาข่ายว่าง");

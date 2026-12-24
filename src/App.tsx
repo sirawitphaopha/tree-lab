@@ -77,12 +77,31 @@ export function App() {
   return (
     <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,58fr)_minmax(0,42fr)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-1">
       <main className="relative min-h-0 min-w-0 overflow-hidden">
-        <canvas ref={canvas} className="block size-full cursor-grab touch-none active:cursor-grabbing" aria-label="ต้นไม้สามมิติ ลากเพื่อหมุน" />
+        <canvas
+          ref={canvas}
+          className="block size-full cursor-grab touch-none active:cursor-grabbing"
+          aria-label="ต้นไม้สามมิติ ลากเพื่อหมุน"
+        />
         {t.look.place === "forest" && <div className="vignette pointer-events-none absolute inset-0" />}
         {photo > 0 && (
-          <img src="/reference.jpg" alt="ภาพต้นฉบับ" style={{ opacity: photo }} className="pointer-events-none absolute inset-0 size-full object-contain" />
+          <img
+            src="/reference.jpg"
+            alt="ภาพต้นฉบับ"
+            style={{ opacity: photo }}
+            className="pointer-events-none absolute inset-0 size-full object-contain"
+          />
         )}
-        {t.stage === "ready" && <ViewBar photo={photo} onPhoto={comparePhoto} onGo={go} onFollow={follow} sound={t.look.sound} onSound={(sound) => t.changeLook({ sound })} hint={hint} />}
+        {t.stage === "ready" && (
+          <ViewBar
+            photo={photo}
+            onPhoto={comparePhoto}
+            onGo={go}
+            onFollow={follow}
+            sound={t.look.sound}
+            onSound={(sound) => t.changeLook({ sound })}
+            hint={hint}
+          />
+        )}
         {t.stage !== "ready" && <Waiting failed={t.stage === "failed"} error={t.error} />}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap justify-between gap-x-6 p-3 text-[13px] text-ink/80 [text-shadow:0_1px_3px_#000]">
           <span>ลากซ้ายหมุน ลากขวาเลื่อน ล้อเมาส์ซูม</span>
@@ -120,13 +139,21 @@ function whyMissing(a: Animal, l: Look): string {
   if (l[HERD[a]] < 0.05) return `ตั้งจำนวน${name}ไว้ที่ 0% เลื่อนแถบในหมวดสัตว์ขึ้นก่อน`;
   return `${name}กลับโพรงแล้ว ออกมาตอนกลางวันที่ฝนไม่หนัก`;
 }
-const HERD = { deer: "deer", rabbit: "rabbits", hedgehog: "hedgehogs", squirrel: "squirrels", bird: "birds" } as const satisfies Record<Animal, keyof Look>;
+const HERD = {
+  deer: "deer",
+  rabbit: "rabbits",
+  hedgehog: "hedgehogs",
+  squirrel: "squirrels",
+  bird: "birds",
+} as const satisfies Record<Animal, keyof Look>;
 
 function Waiting({ failed, error }: { failed: boolean; error: string }) {
   return (
     <div className="absolute inset-0 grid place-content-center gap-1 bg-night text-center" role="status">
       <p className="m-0 text-[18px] text-bark">{failed ? "เปิดป่าไม่สำเร็จ" : "กำลังปลูกป่า"}</p>
-      <p className="m-0 text-soft">{failed ? `${error} รีเฟรชหน้าเพื่อเริ่มใหม่` : "วางกิ่งตามภาพ ปลูกพื้นป่า สานรังนก และปลุกแมลง"}</p>
+      <p className="m-0 text-soft">
+        {failed ? `${error} รีเฟรชหน้าเพื่อเริ่มใหม่` : "วางกิ่งตามภาพ ปลูกพื้นป่า สานรังนก และปลุกแมลง"}
+      </p>
     </div>
   );
 }

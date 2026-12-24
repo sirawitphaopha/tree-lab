@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ForestSound } from "../sound/forest";
 import type { FloorData, FloorSettings, Params, WoodsData, ZooData } from "../engine/types";
-import { newAir } from "./air";
+import { breathe, heapShape, newAir } from "./air";
 import { Beams } from "./beams";
 import { Bolt } from "./bolt";
 import { Clocks } from "./clocks";
@@ -11,21 +11,13 @@ import { Ground } from "./ground";
 import { Lights } from "./lights";
 import { FIRST_LOOK, type Look } from "./look";
 import { Rain } from "./rain";
-import { weighSeasons } from "./seasons";
+import { Refresh } from "./refresh";
 import { Sky } from "./sky";
 import { Snowfall } from "./snowfall";
 import { approach, CLIMATES, Lightning, type Climate } from "./weather";
 import { Wildlife, type Nature } from "./wildlife";
 
 const STUDIO = new THREE.Color("#8d9186");
-/** แสงขยับน้อยกว่านี้ยังไม่ต้องคิดเงาใหม่ เรเดียน */
-const SHADOW_TURN = 0.0025;
-const SHADOW_MS = 330;
-const MIRROR_MS = 900;
-/** แถบหิมะทับถม 1 หนากี่เมตร */
-const HEAP_M = 0.46;
-
-const step = THREE.MathUtils.smoothstep;
 
 /** โลกรอบต้นไม้ เวลา อากาศ แสง พื้นป่า และสิ่งมีชีวิต ไม่รวมอยู่ในไฟล์ .glb ที่บันทึก */
 export class World {
@@ -49,10 +41,7 @@ export class World {
   private relief = 1;
   private cloudDrift = 0;
   private lastSeason = -1;
-  private lastLight = new THREE.Vector3();
-  private shadowAt = 0;
-  private mirrorAt = 0;
-  private mirrorStale = true;
+  private fresh = new Refresh();
 
   constructor(
     private scene: THREE.Scene,
@@ -65,7 +54,15 @@ export class World {
     this.wild = new Wildlife(sheet, this.air, nature, zoo);
     this.sky = new Sky(renderer, this.air);
     this.rain = new Rain(this.air, (x, z) => nature.height(x, z, 1));
-    this.outdoors.add(this.sky.dome, this.beams.group, this.drift.group, this.bolt.mesh, this.rain.group, this.flakes.points, this.wild.group);
+    this.outdoors.add(
+      this.sky.dome,
+      this.beams.group,
+      this.drift.group,
+      this.bolt.mesh,
+      this.rain.group,
+      this.flakes.points,
+      this.wild.group,
+    );
     this.group.add(this.lights.group, this.ground.group, this.outdoors);
   }
 
@@ -78,8 +75,7 @@ export class World {
     this.ground.setNear(d);
     this.rain.settle((x, z) => this.nature.height(x, z, f.relief));
     this.wild.setGround(f);
-    this.shadowAt = 0;
-    this.lastLight.set(0, 0, 0);
+    this.fresh.dropShadow();
   }
 
   setWoods(d: WoodsData) {
@@ -98,7 +94,7 @@ export class World {
     this.outdoors.visible = forest;
     this.scene.background = forest ? null : STUDIO;
     this.scene.fog = forest ? this.lights.fog : null;
-    this.mirrorStale = true;
+    this.fresh.dropMirror();
   }
 
   /** หยุดลม เมฆ และฝุ่นไว้ที่วินาทีเดียวกัน ใช้ตอนเทียบภาพสองใบ */
@@ -111,8 +107,7 @@ export class World {
   settle() {
     for (const k of Object.keys(this.now) as (keyof Climate)[]) this.now[k] = this.look[k];
     this.now.wet = Math.max(this.look.wet, Math.min(1, this.look.rain * 2.5));
-    this.mirrorStale = true;
-    this.mirrorAt = 0;
+    this.fresh.dropMirror(true);
   }
 
   screen(camera: THREE.PerspectiveCamera, pixels: number) {
@@ -127,9 +122,7 @@ export class World {
 
   /** ผิวที่สัตว์เดิน ดินบวกหิมะตรงจุดนั้น สูตรเดียวกับ terrain::drift */
   walkable(x: number, z: number) {
-    const wave = Math.sin(x * 0.9) * Math.sin(z * 1.1) * 0.14 + Math.sin(x * 0.31 + z * 0.23) * 0.1;
-    const well = 0.35 + 0.65 * step(Math.hypot(x, z), 0.9, 3);
-    return this.nature.height(x, z, this.relief) + this.air.deep.value * (0.86 + wave) * well;
+    return this.nature.height(x, z, this.relief) + this.air.deep.value * heapShape(x, z);
   }
 
   /** มีอะไรขยับอยู่ไหม พื้นเรียบไม่มีลมคือภาพนิ่ง */
@@ -140,18 +133,10 @@ export class World {
   /** เดินโลกหนึ่งจังหวะ คืน true ถ้าต้องคิดเงาใหม่ */
   tick(dt: number, ms: number, camera: THREE.Camera): boolean {
     this.look = this.clocks.run(this.look, dt, ms, this.air.season.value.w);
-    if (approach(this.now, this.look, dt)) this.mirrorStale = true;
+    if (approach(this.now, this.look, dt)) this.fresh.dropMirror();
     const [a, n, l] = [this.air, this.now, this.look];
     const forest = l.place === "forest";
-    a.time.value += dt;
-    a.gust.value = n.gust;
-    a.wet.value = forest ? n.wet : 0;
-    a.rain.value = forest ? n.rain : 0;
-    a.deep.value = forest ? n.deep * HEAP_M : 0;
-    // กิ่งกับใบขาวเต็มที่ตั้งแต่หิมะบนพื้นหนาราวฝ่ามือ
-    a.snow.value = forest ? Math.min(1, n.deep * 2.2) : 0;
-    weighSeasons(l.season, a.season.value);
-    a.foliage.value.set(l.petals, l.bare);
+    breathe(a, l, n, dt);
     this.ground.show(l.ground, forest, a.deep.value);
     this.ground.shine(a.wet.value);
     this.cloudDrift += dt * 0.006 * (0.4 + n.gust);
@@ -160,7 +145,7 @@ export class World {
     const turned = Math.abs(l.season - this.lastSeason) > 0.04;
     if (turned) this.lastSeason = l.season;
     if (forest) return this.outside(dt, ms, camera) || turned;
-    return this.moved(this.lights.studio(l, a)) || turned;
+    return this.fresh.moved(this.lights.studio(l, a)) || turned;
   }
 
   private outside(dt: number, ms: number, camera: THREE.Camera): boolean {
@@ -173,40 +158,45 @@ export class World {
     a.mist.value = l.mist * (0.95 * morning(l.hour) + after + 0.12 * d.night) * (1 - 0.18 * Math.min(3, n.gust));
 
     this.beams.aim(s.toLight, l.rays * s.beam * (1 + 0.9 * a.mist.value), this.lights.sun.color);
-    this.sky.paint(d, { cloud: n.cloud, rainbow: n.rainbow, stars: l.stars, moon: l.moon, flash, fog: n.fog, gloom: s.gloom, snow: a.snow.value }, s.haze, this.cloudDrift);
+    this.sky.paint(
+      d,
+      {
+        cloud: n.cloud,
+        rainbow: n.rainbow,
+        stars: l.stars,
+        moon: l.moon,
+        flash,
+        fog: n.fog,
+        gloom: s.gloom,
+        snow: a.snow.value,
+      },
+      s.haze,
+      this.cloudDrift,
+    );
     this.bolt.show(flash, camera);
     this.rain.set(n.rain, n.wet);
     this.flakes.set(n.snow);
     this.drift.set(l, n.rain, Math.min(1.5, s.sunlight + s.moonlight * 0.5), a.season.value);
     this.wild.step(dt, d.night, l, n, this.relief);
     this.listen(dt, d);
-    this.mirror(ms);
+    if (this.fresh.mirrorDue(ms)) this.ground.reflect(this.sky.reflection());
 
-    if (ms - this.shadowAt < SHADOW_MS || !this.moved(s.toLight)) return false;
-    this.shadowAt = ms;
-    this.mirrorStale = true;
-    return true;
-  }
-
-  /** แสงหลักย้ายไปไกลพอจะต้องคิดเงาใหม่หรือยัง */
-  private moved(toLight: THREE.Vector3): boolean {
-    if (this.lastLight.distanceTo(toLight) <= SHADOW_TURN) return false;
-    this.lastLight.copy(toLight);
-    return true;
+    return this.fresh.shadowDue(ms, s.toLight);
   }
 
   private listen(dt: number, d: Daylight) {
     const { birds, squirrels, deer, bees } = this.look;
     const dusk = Math.max(0, 1 - Math.abs(d.height - 6) / 14);
-    this.sound.tick(dt, { ...this.now, night: d.night, dusk, winter: this.air.season.value.w, birds, squirrels, deer, bugs: bees });
-  }
-
-  /** ภาพสะท้อนฟ้าทำใหม่เป็นระยะ ไม่ใช่ทุกเฟรม */
-  private mirror(ms: number) {
-    if (!this.mirrorStale || (this.mirrorAt > 0 && ms - this.mirrorAt < MIRROR_MS)) return;
-    this.mirrorAt = ms;
-    this.mirrorStale = false;
-    this.ground.reflect(this.sky.reflection());
+    this.sound.tick(dt, {
+      ...this.now,
+      night: d.night,
+      dusk,
+      winter: this.air.season.value.w,
+      birds,
+      squirrels,
+      deer,
+      bugs: bees,
+    });
   }
 
   /** สว่างขึ้นตอนกลางคืน ให้ยังเห็นป่าใต้แสงจันทร์ หรี่ลงเมื่อหิมะขาวทั้งป่า ไม่งั้นลายหิมะหาย */

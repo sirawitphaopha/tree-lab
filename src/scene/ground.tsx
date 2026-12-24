@@ -1,7 +1,15 @@
 import * as THREE from "three";
 import type { FloorData, MeshData, WoodsData } from "../engine/types";
 import type { Air } from "./air";
-import { barkMaterial, leafMaterial, leafShadow, snowMaterial, solidMaterial, soilMaterial, toGeometry } from "./materials";
+import {
+  barkMaterial,
+  leafMaterial,
+  leafShadow,
+  snowMaterial,
+  solidMaterial,
+  soilMaterial,
+  toGeometry,
+} from "./materials";
 import { paintSoil } from "./paint";
 
 /** พื้นป่าใกล้ต้น ป่ารอบลาน ผืนหิมะ และวัสดุที่ต้นไม้ใช้ร่วมกัน */
@@ -92,8 +100,6 @@ export class Ground {
 }
 
 function empty(g: THREE.Group) {
-  for (const o of [...g.children]) {
-    if (o instanceof THREE.Mesh) o.geometry.dispose();
-    o.removeFromParent();
-  }
+  for (const o of g.children) if (o instanceof THREE.Mesh) o.geometry.dispose();
+  g.clear();
 }

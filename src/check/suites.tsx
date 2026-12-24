@@ -52,8 +52,14 @@ export async function prove(c: Checker) {
 export async function bars(c: Checker) {
   for (const b of document.querySelectorAll<HTMLButtonElement>('aside h2 button[aria-expanded="false"]')) b.click();
   await rest(60);
-  const shown = new Set([...document.querySelectorAll<HTMLInputElement>("input[data-slider]")].map((e) => e.dataset.slider));
-  const need = [...TREE_KEYS, ...FLOOR_KEYS, ...Object.keys(FIRST_LOOK).filter((k) => typeof FIRST_LOOK[k as keyof Look] === "number")].filter((k) => k !== "seed");
+  const shown = new Set(
+    [...document.querySelectorAll<HTMLInputElement>("input[data-slider]")].map((e) => e.dataset.slider),
+  );
+  const need = [
+    ...TREE_KEYS,
+    ...FLOOR_KEYS,
+    ...Object.keys(FIRST_LOOK).filter((k) => typeof FIRST_LOOK[k as keyof Look] === "number"),
+  ].filter((k) => k !== "seed");
   for (const k of new Set(need)) if (!shown.has(k)) c.report.faults.push({ where: "แถบปรับ", what: `ไม่มีแถบของ ${k}` });
   c.report.notes.push(`แถบปรับทั้งหมด ${document.querySelectorAll("input[data-slider]").length} แถบ`);
 }
@@ -76,7 +82,8 @@ export async function ends(c: Checker, only?: "look" | "shape" | "floor") {
         const before = edition(c.s);
         const same = el.valueAsNumber === end;
         await c.drag(el, end);
-        if (Math.abs((c.bar(key, title)?.valueAsNumber ?? NaN) - end) > 1e-6) c.report.faults.push({ where, what: "เลื่อนแล้วแถบไม่อยู่ที่ค่าที่ตั้ง" });
+        if (Math.abs((c.bar(key, title)?.valueAsNumber ?? NaN) - end) > 1e-6)
+          c.report.faults.push({ where, what: "เลื่อนแล้วแถบไม่อยู่ที่ค่าที่ตั้ง" });
         if (kind === "look") {
           c.s.world.settle();
         } else if (!same && !(await c.changed(before))) c.report.faults.push({ where, what: "เลื่อนแล้วของในฉากไม่เปลี่ยน" });
@@ -143,7 +150,17 @@ export async function effects(c: Checker) {
   ];
   const least: string[] = [];
   const s = c.s;
-  const beasts = ["butterflies", "bees", "dragonflies", "fireflies", "birds", "squirrels", "rabbits", "hedgehogs", "deer"];
+  const beasts = [
+    "butterflies",
+    "bees",
+    "dragonflies",
+    "fireflies",
+    "birds",
+    "squirrels",
+    "rabbits",
+    "hedgehogs",
+    "deer",
+  ];
   // ปิดสัตว์ทุกชนิด เปิดเฉพาะตัวที่กำลังวัด ไม่งั้นตัวอื่นเดินแล้วนับเป็นผลของแถบ
   const empty = Object.fromEntries(beasts.map((k) => [k, 0])) as Partial<Look>;
   const shot = (key: keyof Look, v: number, more: Partial<Look>) => {
@@ -196,7 +213,9 @@ export async function views(c: Checker) {
 /** ปุ่มทุกปุ่มและช่องติ๊กทุกช่อง เว้นปุ่มบันทึกไฟล์กับปุ่มที่ทดสอบแยก */
 export async function buttons(c: Checker) {
   const skip = /บันทึก|คืนค่า/;
-  const names = [...document.querySelectorAll<HTMLButtonElement>("main button, aside button:not([aria-expanded])")].map((b) => b.innerText.trim()).filter((t) => t && !skip.test(t));
+  const names = [...document.querySelectorAll<HTMLButtonElement>("main button, aside button:not([aria-expanded])")]
+    .map((b) => b.innerText.trim())
+    .filter((t) => t && !skip.test(t));
   for (const name of names) {
     const b = [...document.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.innerText.trim() === name);
     if (!b) {
@@ -218,13 +237,26 @@ export async function buttons(c: Checker) {
   }
   await c.idle();
   // ชุดนี้กดปุ่มเทียบภาพค้างไว้ ปิดคืน
-  [...document.querySelectorAll<HTMLButtonElement>('main button[aria-pressed="true"]')].find((b) => b.innerText.includes("เทียบภาพ"))?.click();
+  [...document.querySelectorAll<HTMLButtonElement>('main button[aria-pressed="true"]')]
+    .find((b) => b.innerText.includes("เทียบภาพ"))
+    ?.click();
 }
 
 /** ปล่อยให้เวลา ฤดู อากาศเดินเองหลายสิบนาทีจำลอง */
 export async function longRun(c: Checker) {
   const s = c.s;
-  show(s, 5, "clear", "photo", { clockRuns: true, seasonRuns: true, weatherRuns: true, clock: 40, seasonPace: 8, rabbits: 2, deer: 2, squirrels: 2, hedgehogs: 2, birds: 2 });
+  show(s, 5, "clear", "photo", {
+    clockRuns: true,
+    seasonRuns: true,
+    weatherRuns: true,
+    clock: 40,
+    seasonPace: 8,
+    rabbits: 2,
+    deer: 2,
+    squirrels: 2,
+    hedgehogs: 2,
+    birds: 2,
+  });
   const seen = new Set<string>();
   s.world.clocks.onAuto = (a) => void (a.weather && seen.add(a.weather));
   let t = now();
@@ -243,7 +275,8 @@ export async function longRun(c: Checker) {
 /** ทุกแถบสูงสุดพร้อมกัน แล้วต่ำสุดพร้อมกัน รอจนปั้นละเอียดเสร็จ */
 export async function everything(c: Checker) {
   for (const side of ["max", "min"] as const) {
-    for (const el of document.querySelectorAll<HTMLInputElement>("input[data-slider]")) await c.drag(el, Number(el[side]));
+    for (const el of document.querySelectorAll<HTMLInputElement>("input[data-slider]"))
+      await c.drag(el, Number(el[side]));
     await rest(500);
     if (!(await c.idle(90_000))) c.report.faults.push({ where: `ทุกแถบ ${side}`, what: "ปั้นไม่เสร็จใน 90 วินาที" });
     c.s.world.settle();
@@ -251,7 +284,9 @@ export async function everything(c: Checker) {
     for (let i = 0; i < 200; i++) c.s.world.tick(0.05, now(), c.s.camera);
     c.look(side === "max" ? "ทุกแถบสูงสุดพร้อมกัน" : "ทุกแถบต่ำสุดพร้อมกัน", "any");
     const n = c.s.count();
-    c.report.notes.push(`${side === "max" ? "สูงสุด" : "ต่ำสุด"} พร้อมกัน ${Math.round(n.all / 1000)} พันสามเหลี่ยม วาดหนึ่งภาพ ${frame(c).toFixed(0)} มิลลิวินาที`);
+    c.report.notes.push(
+      `${side === "max" ? "สูงสุด" : "ต่ำสุด"} พร้อมกัน ${Math.round(n.all / 1000)} พันสามเหลี่ยม วาดหนึ่งภาพ ${frame(c).toFixed(0)} มิลลิวินาที`,
+    );
   }
 }
 
