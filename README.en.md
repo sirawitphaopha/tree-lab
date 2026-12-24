@@ -8,6 +8,8 @@
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-SIMD-654ff0?logo=webassembly&logoColor=white)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
+**[Try it in your browser](https://sirawitphaopha.github.io/tree-lab/)**: nothing to install, just give it a moment to load. The panel is in Thai.
+
 [One photograph of an old tree](https://www.pexels.com/photo/green-leafed-tree-38136/) by [vee terzy](https://www.pexels.com/@veeterzy/), rebuilt as a 3D model, with a living forest around it. Turn it in your browser, change the hour, the season and the weather, follow a deer or watch a bird sit on its eggs, then save the tree as a `.glb` file for a game or for Blender.
 
 Nothing in the forest is a downloaded asset. The bark, the leaves, the animals and every sound are made by code: Rust compiled to WebAssembly shapes them, three.js draws them, Web Audio plays them.
@@ -37,7 +39,7 @@ Nothing in the forest is a downloaded asset. The bark, the leaves, the animals a
 
 ## Run it
 
-There is no hosted copy yet, so it runs on your own computer. You need:
+To play, just open [the page](https://sirawitphaopha.github.io/tree-lab/). To run it on your own computer or change the code, you need:
 
 - [Node.js](https://nodejs.org) (made with version 24)
 - [Rust](https://rustup.rs) with the WebAssembly target

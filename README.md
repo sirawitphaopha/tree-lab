@@ -8,6 +8,8 @@
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-SIMD-654ff0?logo=webassembly&logoColor=white)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#สัญญาอนุญาต)
 
+**[ลองเล่นในเบราว์เซอร์](https://sirawitphaopha.github.io/tree-lab/)** ไม่ต้องติดตั้งอะไร รอโหลดสักครู่
+
 ต้นไม้ใหญ่จาก[ภาพถ่ายหนึ่งภาพ](https://www.pexels.com/photo/green-leafed-tree-38136/)ของ [vee terzy](https://www.pexels.com/@veeterzy/) สร้างใหม่เป็นโมเดล 3 มิติ พร้อมป่ารอบต้นที่มีชีวิต หมุนดูได้ในเบราว์เซอร์ เปลี่ยนเวลา ฤดู และอากาศ เดินตามกวาง หรือดูนกกกไข่ แล้วบันทึกต้นไม้เป็นไฟล์ `.glb` ไปใช้ในเกมหรือ Blender ได้
 
 ในป่านี้ไม่มีของที่โหลดมาจากที่อื่น เปลือกไม้ ใบไม้ สัตว์ และเสียงทุกเสียงสร้างจากโค้ด Rust ที่แปลงเป็น WebAssembly เป็นตัวปั้น three.js เป็นตัววาด Web Audio เป็นตัวเล่นเสียง
@@ -37,7 +39,7 @@
 
 ## เปิดใช้
 
-ยังไม่มีหน้าเว็บออนไลน์ ต้องเปิดบนคอมของตัวเอง สิ่งที่ต้องมี
+แค่อยากเล่น เปิด[หน้าเว็บ](https://sirawitphaopha.github.io/tree-lab/)ได้เลย ถ้าจะเปิดบนคอมของตัวเองหรือแก้โค้ด สิ่งที่ต้องมี
 
 - [Node.js](https://nodejs.org) (ทำด้วยรุ่น 24)
 - [Rust](https://rustup.rs) พร้อมเป้าหมาย WebAssembly
