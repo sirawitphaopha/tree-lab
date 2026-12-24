@@ -2,10 +2,11 @@
 
 [ไทย](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-0.1.1-2f7d5d)
+![version](https://img.shields.io/badge/version-0.1.2-2f7d5d)
 ![Rust](https://img.shields.io/badge/Rust-2024%20edition-b7410e?logo=rust)
 ![three.js](https://img.shields.io/badge/three.js-0.188-black?logo=threedotjs)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-SIMD-654ff0?logo=webassembly&logoColor=white)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 [One photograph of an old tree](https://www.pexels.com/photo/green-leafed-tree-38136/) by [vee terzy](https://www.pexels.com/@veeterzy/), rebuilt as a 3D model, with a living forest around it. Turn it in your browser, change the hour, the season and the weather, follow a deer or watch a bird sit on its eggs, then save the tree as a `.glb` file for a game or for Blender.
 
@@ -55,6 +56,26 @@ npm run dev
 
 Then open <http://localhost:3910>. The panel and buttons are in Thai. Sound starts after your first click, because browsers do not allow it earlier.
 
+## What's new
+
+**0.1.2**
+
+- The page can be played online through GitHub Pages.
+- Licensed under MIT or Apache 2.0.
+- The README gained a file tree, a version history and a contact section.
+
+**0.1.1**
+
+- Squirrels run around the bark when they change limbs. They used to cut through the wood, and sometimes shot a long way in a single frame.
+- The Rust tests grew from 25 to 56 and now look at the work of each file directly.
+- The README comes in two languages, Thai first, and credits the photographer.
+- The page code was reformatted throughout, with no change in what it does.
+
+**0.1.0**
+
+- First version: the tree from the photo, a forest with four seasons, seven kinds of weather, day and night, animals and sound, and 75 sliders.
+- Saving the tree as `.glb`, and a page checker that moves every slider to both ends.
+
 ## Using it
 
 - **Drag** to turn, **scroll** to zoom. The top row has ready-made views and buttons that follow an animal; press one again for the next animal of that kind.
@@ -76,6 +97,38 @@ Save it from the panel. It holds the tree alone, with its bark, leaves, nest and
 5. Animals are one skin over a set of joints. Rust decides where each one goes and how it stands; the graphics card bends the skin.
 
 ## How the code is laid out
+
+```text
+tree-lab/
+├── engine/                               # the modeller, in Rust
+│   ├── src/
+│   │   ├── lib.rs                        # what the page calls
+│   │   ├── params.rs                     # defaults and ranges for tree and ground
+│   │   ├── math.rs mesh.rs               # vectors, dice and 3D meshes
+│   │   ├── traced.rs skeleton.rs         # limbs from the photo, given depth
+│   │   ├── field.rs nets.rs wood.rs      # forks and the surface of the wood
+│   │   ├── twigs.rs leaves.rs cards.rs   # twigs, leaves and vines
+│   │   ├── bark.rs                       # bark images
+│   │   ├── atlas.rs atlas/               # leaf, flower and wing images
+│   │   ├── decor.rs nest.rs              # plants on the tree, and the nest
+│   │   ├── terrain.rs floor.rs props.rs  # soil, plants, stones, mushrooms, logs
+│   │   ├── woods.rs woods/               # nine kinds of surrounding tree
+│   │   ├── life.rs                       # insects, fireflies, distant birds
+│   │   ├── fauna/                        # deer, rabbits, hedgehogs, squirrels, birds
+│   │   └── tests.rs tests/               # tests for the tree and the ground
+│   └── examples/                         # try the bark, time a build
+├── src/                                  # the page
+│   ├── App.tsx main.tsx useTree.tsx      # main screen, and remembered settings
+│   ├── ui/                               # sliders and buttons
+│   ├── scene/                            # light, sky, weather, seasons, snow, camera, animals
+│   ├── sound/                            # live synthesised sound
+│   ├── engine/                           # talks to the modeller in background threads
+│   └── check/                            # the page checker
+├── public/reference.jpg                  # the reference photo by vee terzy
+├── scripts/                              # builds the WebAssembly, watches file sizes
+├── docs/                                 # pictures, test reports, work notes
+└── CLAUDE.md                             # rules and pitfalls for whoever edits the code
+```
 
 | Part | Where | Made with |
 |---|---|---|
@@ -106,14 +159,14 @@ Every file in `src/` ends in `.tsx`, even the ones without any interface. Some d
 
 ## Tests
 
-- **56 Rust tests**, all passing, covering all 36 source files. Each file was broken on purpose once, and a test noticed every time. They cover the shape of the tree, every slider at both ends, seamless and matte bark, and animals that stay on the ground or on the bark.
-- **A page checker.** Open <http://localhost:3910/?check=1> while the development server is running and leave it for about three minutes. It moves every slider to both ends, presses every button, visits every view, and tries 140 combinations of weather, hour and season. A slider that changes nothing on screen counts as broken. It first breaks the page in six ways to prove it can notice. The last full run made 449 checks with no faults, on a GTX 1650 in Chrome.
+- **56 Rust tests** look at the shape of the tree, the bark, the ground and how the animals move.
+- **A page checker.** Open <http://localhost:3910/?check=1> while the development server is running and leave it for about three minutes. It tries every slider, button and view by itself.
 
 **Not tried yet:** opening the `.glb` in Blender or a game engine, and running on a real phone.
 
 ## Performance
 
-The opening view took about 25 ms a frame on a GTX 1650, measured before the animals were given fur. Storms and deep snow are heavier. With every slider at its maximum the scene has 4.3 million triangles and takes 82 ms a frame.
+A separate graphics card is recommended. It was made and tried on a GTX 1650, where the view turns smoothly. Storms and deep snow are heavier than usual; if it stutters, lower the image sharpness slider first.
 
 ## Built with
 
@@ -137,6 +190,17 @@ This project began with one picture. Thank you to **[vee terzy](https://www.pexe
 
 A copy is kept in `public/reference.jpg` so you can lay it over the model and compare. It is used under the [Pexels license](https://www.pexels.com/license/) and still belongs to its photographer. vee terzy has no part in this project and has not endorsed it.
 
+## Contact
+
+Questions, bug reports and ideas are welcome: open an issue on [GitHub](https://github.com/sirawitphaopha/tree-lab/issues), or write to
+
+- siravitphoapha9928@gmail.com
+- siravitphoapha9928@hotmail.com
+
+If something looks wrong, send a screenshot with the hour, season and weather you had set; it makes the cause much quicker to find.
+
 ## License
 
-No license has been chosen yet.
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
+
+The reference photo, `public/reference.jpg`, is not part of this: it belongs to vee terzy and is used under the [Pexels license](https://www.pexels.com/license/).

@@ -85,7 +85,7 @@ export function App() {
         {t.look.place === "forest" && <div className="vignette pointer-events-none absolute inset-0" />}
         {photo > 0 && (
           <img
-            src="/reference.jpg"
+            src={`${import.meta.env.BASE_URL}reference.jpg`}
             alt="ภาพต้นฉบับ"
             style={{ opacity: photo }}
             className="pointer-events-none absolute inset-0 size-full object-contain"

@@ -28,6 +28,8 @@ function devshot() {
 }
 
 export default defineConfig({
+  // ที่อยู่แบบสัมพัทธ์ เว็บที่สร้างแล้วจึงวางในโฟลเดอร์ย่อยแบบ github.io ได้
+  base: "./",
   plugins: [
     // โค้ดทุกไฟล์ใช้นามสกุล .tsx เพราะ IDM ดัก .ts ไปโหลดเป็นวิดีโอ จึงต้องบอกว่าไฟล์ไหนเป็นหน้าจอจริง
     react({ include: /\/src\/(ui\/.+|App|main|useTree)\.tsx$/ }),
