@@ -1,0 +1,5 @@
+#!/bin/sh
+# ตัวเฝ้าขนาดไฟล์ก่อน commit (สกิล file-split) · เตือนอย่างเดียว ไม่กัน commit
+# ตั้งด้วย git config core.hooksPath .githooks · โปรเจกต์ที่มีตัวเตือนก่อน commit อยู่แล้ว เติมบรรทัด node ข้างล่างต่อท้ายตัวเดิมแทน
+node scripts/file-size.mjs --staged
+exit 0

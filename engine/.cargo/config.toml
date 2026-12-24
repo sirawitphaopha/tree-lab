@@ -1,0 +1,3 @@
+# เปิดคำสั่งคำนวณทีละสี่ค่าของ WebAssembly เบราว์เซอร์รุ่นหลังปี 2023 รองรับทุกตัว
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

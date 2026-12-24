@@ -1,0 +1,26 @@
+[package]
+name = "tree-engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "ปั้นต้นไม้ สร้างลายเปลือก และวางใบ แล้วส่งให้หน้าเว็บผ่าน WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# ราวกั้นให้คอมไพเลอร์คุมโค้ดที่ AI เขียน ห้ามถอด ห้ามลดระดับ ห้ามเติม allow ในไฟล์ใหม่โดยไม่บอกเจ้าของงาน
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
