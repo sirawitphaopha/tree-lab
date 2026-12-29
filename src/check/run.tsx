@@ -1,9 +1,11 @@
 import type { TreeScene } from "../scene/TreeScene";
 import { CLIMATES, type Weather } from "../scene/weather";
+import { gallery } from "./gallery";
 import { probe, type Dark } from "./probe";
 import * as suites from "./suites";
 
 // ตัวตรวจหน้าเว็บ เปิดด้วย http://localhost:3910/?check=1 ตอนพัฒนาเท่านั้น
+// ตรวจชุดเดียวใส่ชื่อชุดแทนเลขหนึ่ง เช่น ?check=gallery
 // ขยับแถบจริงบนหน้าจอเหมือนคนใช้ ไม่เรียกโค้ดข้างในตรง ๆ แล้ววัดภาพที่ออกมา
 
 export interface Fault {
@@ -32,7 +34,8 @@ export function edition(s: TreeScene) {
   return ids.join();
 }
 
-export type Suite = "prove" | "bars" | "effects" | "ends" | "skies" | "views" | "buttons" | "longRun" | "everything";
+export type Suite =
+  "prove" | "bars" | "effects" | "ends" | "skies" | "views" | "buttons" | "longRun" | "everything" | "gallery";
 
 export class Checker {
   readonly report: Report = { done: false, step: "", checks: 0, faults: [], seconds: 0, notes: [] };
@@ -117,6 +120,8 @@ export class Checker {
 
   /** กลับไปค่าตั้งต้นในป่า ทุกชุดเริ่มจากจุดเดียวกัน ผลจึงเหมือนกันทุกครั้ง */
   private async fresh() {
+    // แถบในหมวดที่พับไม่มีอยู่บนหน้าเลย รันชุดเดียวแล้วจะข้ามไปเงียบ ๆ จึงกางทุกหมวดก่อน
+    for (const h of document.querySelectorAll<HTMLButtonElement>('aside h2 button[aria-expanded="false"]')) h.click();
     [...document.querySelectorAll<HTMLButtonElement>("aside button")]
       .find((b) => b.innerText.trim() === "คืนค่าตั้งต้น")
       ?.click();
@@ -133,7 +138,7 @@ export class Checker {
       for (const p of parts) {
         this.say(p);
         await this.fresh();
-        await suites[p](this);
+        await (p === "gallery" ? gallery(this) : suites[p](this));
       }
     } catch (e) {
       this.report.faults.push({
@@ -168,6 +173,7 @@ export const ALL_PARTS = [
   "skies",
   "views",
   "buttons",
+  "gallery",
   "longRun",
   "ends",
   "everything",

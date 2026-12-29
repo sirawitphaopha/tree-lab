@@ -152,6 +152,18 @@ export function solidMaterial(air: Air): THREE.MeshStandardMaterial {
   return airy(m, air, { kind: "solid", fragment: [...DAMP(0.6, 0.35), SNOW(0.4, 0.75)] });
 }
 
+/** ท่าของจุดผิวหนึ่งจุด ผสมจากข้อต่อสองข้อที่ Rust ฝากเลขกับน้ำหนักไว้ในพิกัดภาพ */
+const FUR_POSE = /* glsl */ `
+        float joints = uv.x + 0.5;
+        float second = floor( joints / 64.0 );
+        mat4 pose = jointPose( joints - second * 64.0 ) * ( 1.0 - uv.y ) + jointPose( second ) * uv.y;`;
+const JOINT_POSE = /* glsl */ `uniform highp sampler2D poses;
+      mat4 jointPose( float joint ) {
+        int x = int( joint ) * 4;
+        return mat4( texelFetch( poses, ivec2( x, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 1, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 2, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 3, gl_InstanceID ), 0 ) );
+      }
+      void main() {`;
+
 /**
  * ขนสัตว์ ด้าน ขอบตัวเรืองจาง ๆ เวลาแสงส่องจากหลัง
  *
@@ -166,9 +178,7 @@ export function furMaterial(air: Air, poses: THREE.DataTexture): THREE.MeshStand
       [
         "#include <beginnormal_vertex>",
         `#include <beginnormal_vertex>
-        float joints = uv.x + 0.5;
-        float second = floor( joints / 64.0 );
-        mat4 pose = jointPose( joints - second * 64.0 ) * ( 1.0 - uv.y ) + jointPose( second ) * uv.y;
+        ${FUR_POSE}
         objectNormal = normalize( mat3( pose ) * objectNormal );`,
       ],
       ["#include <begin_vertex>", "vec3 transformed = ( pose * vec4( position, 1.0 ) ).xyz;"],
@@ -192,17 +202,25 @@ export function furMaterial(air: Air, poses: THREE.DataTexture): THREE.MeshStand
   made.onBeforeCompile = (s, r) => {
     compile.call(made, s, r);
     s.uniforms.poses = { value: poses };
-    s.vertexShader = s.vertexShader.replace(
-      "void main() {",
-      `uniform highp sampler2D poses;
-      mat4 jointPose( float joint ) {
-        int x = int( joint ) * 4;
-        return mat4( texelFetch( poses, ivec2( x, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 1, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 2, gl_InstanceID ), 0 ), texelFetch( poses, ivec2( x + 3, gl_InstanceID ), 0 ) );
-      }
-      void main() {`,
-    );
+    s.vertexShader = s.vertexShader.replace("void main() {", () => JOINT_POSE);
   };
   return made;
+}
+
+/** เงาของสัตว์ที่ยืดตามข้อต่อ ใช้บนแท่นวางตัวเดียว ในป่าใช้เงากลมจางแทน */
+export function furShadow(poses: THREE.DataTexture): THREE.MeshDepthMaterial {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.customProgramCacheKey = () => "fur-shadow";
+  m.onBeforeCompile = (s) => {
+    s.uniforms.poses = { value: poses };
+    s.vertexShader = s.vertexShader
+      .replace("void main() {", () => JOINT_POSE)
+      .replace(
+        "#include <begin_vertex>",
+        () => `${FUR_POSE}\n vec3 transformed = ( pose * vec4( position, 1.0 ) ).xyz;`,
+      );
+  };
+  return m;
 }
 
 /** ดิน มีแอ่งน้ำขังตามหลุมเมื่อเปียก ฝนตกแล้วเป็นวงกระเพื่อม */

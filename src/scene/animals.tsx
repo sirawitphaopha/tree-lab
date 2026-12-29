@@ -5,7 +5,7 @@ import type { Air } from "./air";
 import { furMaterial, toGeometry } from "./materials";
 
 /** สีย้อมนกแต่ละพันธุ์ สองตัวแรกเป็นคู่ที่เลี้ยงไข่จึงสีเดียวกัน */
-const PLUMAGE = ["#8fb4e6", "#8fb4e6", "#e6a95a", "#9ed0a0", "#d98a7a", "#d8d3c4", "#7fb7c9", "#c9b06a"];
+export const PLUMAGE = ["#8fb4e6", "#8fb4e6", "#e6a95a", "#9ed0a0", "#d98a7a", "#d8d3c4", "#7fb7c9", "#c9b06a"];
 
 /** ฝูงหนึ่งชนิด วาดครั้งเดียวทั้งฝูง */
 interface Herd {

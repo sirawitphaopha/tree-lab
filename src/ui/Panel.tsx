@@ -110,6 +110,7 @@ export function Panel(p: Props) {
           <div className="flex flex-wrap gap-x-6">
             <Tick label="แสดงพื้นป่า" on={p.look.ground} onChange={(ground) => p.onLook({ ground })} />
             <Tick label="หมุนเอง" on={p.look.spin} onChange={(spin) => p.onLook({ spin })} />
+            <Tick label="แสดง FPS" on={p.look.fps} onChange={(fps) => p.onLook({ fps })} />
           </div>
         </Section>
       </div>

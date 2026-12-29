@@ -4,6 +4,8 @@ import type { Animal } from "./engine/types";
 import type { Look } from "./scene/look";
 import type { ViewName } from "./scene/views";
 import { LIVING } from "./ui/controls";
+import { Gallery, galleryWasOpen } from "./ui/Gallery";
+import { Fps } from "./ui/Fps";
 import { Panel } from "./ui/Panel";
 import { ViewBar } from "./ui/ViewBar";
 import { useTree } from "./useTree";
@@ -20,6 +22,7 @@ export function App() {
   const t = useTree(canvas, hidePhoto);
 
   const [hint, setHint] = useState("");
+  const [gallery, setGallery] = useState(galleryWasOpen);
 
   const go = (v: ViewName) => {
     setHint("");
@@ -100,7 +103,10 @@ export function App() {
             sound={t.look.sound}
             onSound={(sound) => t.changeLook({ sound })}
             hint={hint}
-          />
+          >
+            <GalleryButton onClick={() => setGallery(true)} />
+            {t.look.fps && <Fps scene={t.scene} />}
+          </ViewBar>
         )}
         {t.stage !== "ready" && <Waiting failed={t.stage === "failed"} error={t.error} />}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap justify-between gap-x-6 p-3 text-[13px] text-ink/80 [text-shadow:0_1px_3px_#000]">
@@ -128,7 +134,22 @@ export function App() {
       ) : (
         <aside className="border-line bg-panel max-lg:border-t lg:border-l" />
       )}
+      {gallery && t.stage === "ready" && t.scene.current && (
+        <Gallery scene={t.scene.current} onClose={() => setGallery(false)} onFollow={follow} onGo={go} />
+      )}
     </div>
+  );
+}
+
+function GalleryButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-10 shrink-0 cursor-pointer rounded-md border border-bark bg-bark px-3 text-[14px] font-semibold whitespace-nowrap text-night transition-colors hover:bg-[#dcbd86]"
+    >
+      ของในป่า
+    </button>
   );
 }
 

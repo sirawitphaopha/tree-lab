@@ -1,7 +1,7 @@
 //! สัตว์ที่เดินบนพื้น กวาง กระต่าย เม่น เดินหากิน หยุดพัก หลบต้นไม้ ขอนไม้ และหินก้อนใหญ่
 
 use super::rig::{Pose, Turn};
-use super::{Species, deer};
+use super::{Act, Species, deer};
 use crate::Mood;
 use crate::math::{Rng, V3, mix, noise3, smoothstep, v3};
 use crate::terrain;
@@ -133,6 +133,40 @@ impl Beast {
             salt: rng.range(0.0, 90.0),
             rank: (i as f32 + 0.5) / count as f32,
             seen: 0.0,
+        }
+    }
+
+    /// ตัวเดียวบนแท่น ก้าวขาตามเวลาแต่ไม่ไปไหน ขนาดกลาง ๆ ของชนิดนั้น
+    pub fn model(kind: Species, act: Act, male: bool, clock: f32) -> Self {
+        let h = habit(kind);
+        let pace = match act {
+            Act::Walk => h.walk,
+            Act::Run => h.run,
+            Act::Rest | Act::Settle => 0.0,
+        };
+        let stride = h.stride * mix(1.0, 1.9, smoothstep(h.walk, h.run, pace));
+        Beast {
+            kind,
+            p: V3::default(),
+            yaw: 0.0,
+            pace,
+            goal: V3::default(),
+            moving: pace > 0.0,
+            running: act == Act::Run,
+            left: 0.0,
+            phase: (clock * pace / stride).fract(),
+            graze: f32::from(u8::from(act == Act::Settle)),
+            hungry: act == Act::Settle,
+            tilt: 0.0,
+            size: match kind {
+                Species::Deer => 0.97,
+                Species::Rabbit => 1.1,
+                _ => 1.25,
+            },
+            male,
+            salt: 0.0,
+            rank: 0.0,
+            seen: 1.0,
         }
     }
 

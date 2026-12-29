@@ -5,6 +5,7 @@ import init, {
   animal_joints,
   build_animal,
   build_floor,
+  build_item,
   build_woods,
   leaf_sheet_width,
   paint_bark,
@@ -102,6 +103,17 @@ function work(m: Ask): object {
     case "woods": {
       const out = withFloor(m.ask, build_woods);
       const give = { wood: read(out.wood()), leaves: read(out.leaves()) };
+      out.free();
+      return give;
+    }
+    case "item": {
+      const out = build_item(m.ask.name, m.ask.seed);
+      const give = {
+        wood: read(out.wood()),
+        leaves: read(out.leaves()),
+        solid: read(out.solid()),
+        base: read(out.soil()),
+      };
       out.free();
       return give;
     }

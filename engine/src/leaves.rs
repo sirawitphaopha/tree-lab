@@ -52,24 +52,38 @@ fn vines(mesh: &mut Mesh, rng: &mut Rng, anchors: &[Anchor], shot: &Shot, p: &Tr
         }
         let long = rng.range(1.6, 6.5) * rng.range(0.6, 1.1) * mix(1.0, 0.6, front);
         let size = rng.range(0.5, 0.72) * p.leaf_size.sqrt();
-        let mut q = a.p;
-        let mut run = 0.0;
-        let mut bright = leaf_color(rng, a.p, p);
-        while run < long && q.y > 1.4 && !hides_trunk(shot, q) {
-            let sway = v3(rng.range(-0.05, 0.05), 0.0, rng.range(-0.05, 0.05));
-            let axis = (sway * 1.5 - UP).norm();
-            // ปลายเถาอ่อนกว่า สีจึงสว่างขึ้นทีละน้อย
-            bright = bright.map(|c| c * 1.012);
-            let wide = size * mix(1.0, 0.7, run / long);
-            Card {
-                wide,
-                ..Card::new(q, axis, size, Cell::Strand, bright)
-            }
-            .put(mesh, rng);
-            let step = size * 0.82;
-            q += axis * step;
-            run += step;
+        let bright = leaf_color(rng, a.p, p);
+        rope(mesh, rng, a.p, (long, size), bright, |q| {
+            q.y > 1.4 && !hides_trunk(shot, q)
+        });
+    }
+}
+
+/// เถาหนึ่งเส้น ห้อยลงไปเรื่อย ๆ จนยาวครบ หรือถึงจุดที่ free บอกว่าไม่ว่าง
+pub fn rope(
+    mesh: &mut Mesh,
+    rng: &mut Rng,
+    from: V3,
+    (long, size): (f32, f32),
+    mut bright: [f32; 3],
+    free: impl Fn(V3) -> bool,
+) {
+    let mut q = from;
+    let mut run = 0.0;
+    while run < long && free(q) {
+        let sway = v3(rng.range(-0.05, 0.05), 0.0, rng.range(-0.05, 0.05));
+        let axis = (sway * 1.5 - UP).norm();
+        // ปลายเถาอ่อนกว่า สีจึงสว่างขึ้นทีละน้อย
+        bright = bright.map(|c| c * 1.012);
+        let wide = size * mix(1.0, 0.7, run / long);
+        Card {
+            wide,
+            ..Card::new(q, axis, size, Cell::Strand, bright)
         }
+        .put(mesh, rng);
+        let step = size * 0.82;
+        q += axis * step;
+        run += step;
     }
 }
 

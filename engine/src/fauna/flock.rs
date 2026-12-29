@@ -266,6 +266,32 @@ impl Bird {
         }
     }
 
+    /// ตัวเดียวบนแท่น เกาะนิ่ง กระพือปีกอยู่กับที่ หรือหมอบกกไข่
+    pub fn model(act: super::Act, clock: f32) -> Self {
+        let flying = matches!(act, super::Act::Walk | super::Act::Run);
+        Bird {
+            act: match act {
+                super::Act::Rest => Act::Perch,
+                super::Act::Settle => Act::Brood,
+                super::Act::Walk | super::Act::Run => Act::Fly {
+                    line: [V3::default(); 4],
+                    t: 0.15,
+                    long: 1.0,
+                },
+            },
+            p: V3::default(),
+            ahead: v3(0.0, 0.0, 1.0),
+            left: 0.0,
+            fold: if flying { 0.0 } else { 1.0 },
+            beat: (clock * 7.5).fract(),
+            salt: 0.0,
+            size: 1.35,
+            rank: 0.0,
+            seen: 1.0,
+            homing: false,
+        }
+    }
+
     /// บนพื้นมีเงาใต้ตัว บนกิ่งไม่มี
     pub fn shade(&self, m: &Mood) -> [f32; 4] {
         let y = terrain::ground(self.p.x, self.p.z, m.relief, m.deep);

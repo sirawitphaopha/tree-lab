@@ -4,3 +4,9 @@ engine/target
 engine/pkg
 *.log
 export
+*.blend
+*.blend1
+__pycache__
+
+# ภาพถ่ายตัวจริงไว้เทียบ มีเจ้าของลิขสิทธิ์ เก็บในเครื่องเท่านั้น
+/reference/

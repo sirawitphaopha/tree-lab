@@ -1,6 +1,18 @@
-import init, { FloorParams, Life, Mood, TreeParams, ground_height } from "../../engine/pkg/tree_engine.js";
+import init, {
+  FloorParams,
+  Life,
+  Mood,
+  TreeParams,
+  animal_pose as animalPose,
+  animal_rig as animalRig,
+  bug_model as bugModel,
+  ground_height,
+} from "../../engine/pkg/tree_engine.js";
 import wasmUrl from "../../engine/pkg/tree_engine_bg.wasm?url";
 import { FLOOR_KEYS, TREE_KEYS, type FloorSettings, type Params } from "./types";
+
+/** ท่าและโครงของตัวเดียวบนแท่น เรียกได้หลัง wakeLife เสร็จแล้ว */
+export { animalPose, animalRig, bugModel };
 
 export interface MoodValues {
   night: number;

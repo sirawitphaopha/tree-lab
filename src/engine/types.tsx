@@ -76,6 +76,13 @@ export interface WoodsData {
   wood: MeshData;
   leaves: MeshData;
 }
+/** ของชิ้นเดียว base คือกิ่งที่รองไว้ ไม่ใช่ส่วนของชิ้น */
+export interface ItemData {
+  wood: MeshData;
+  leaves: MeshData;
+  solid: MeshData;
+  base: MeshData;
+}
 export interface BarkData {
   size: number;
   color: Uint8Array;
@@ -103,6 +110,7 @@ export interface Jobs {
   woods: { ask: FloorSettings; give: WoodsData };
   sheet: { ask: { seed: number }; give: SheetData };
   zoo: { ask: null; give: ZooData };
+  item: { ask: { name: string; seed: number }; give: ItemData };
 }
 export type JobName = keyof Jobs;
 export type Ask = { [K in JobName]: { id: number; job: K; ask: Jobs[K]["ask"] } }[JobName];

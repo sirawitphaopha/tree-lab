@@ -10,6 +10,8 @@ export interface Look extends Climate, Volumes {
   spin: boolean;
   /** ความคมของภาพ ลดแล้วการ์ดจอทำงานน้อยลง */
   sharp: number;
+  /** แสดงตัวเลข FPS ที่มุมจอ */
+  fps: boolean;
   /** เวลาในวัน 0 ถึง 24 */
   hour: number;
   /** ฤดู 0 ใบไม้ผลิ 1 ร้อน 2 ใบไม้ร่วง 3 หนาว ไล่ต่อเนื่องถึง 4 */
@@ -51,6 +53,7 @@ export const FIRST_LOOK: Look = {
   ground: true,
   spin: false,
   sharp: 0.9,
+  fps: true,
   hour: 9.5,
   season: 1,
   seasonRuns: false,

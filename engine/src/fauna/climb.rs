@@ -1,5 +1,6 @@
 //! กระรอก วิ่งไต่ตามผิวกิ่งจริง ข้ามจากลำต้นไปกิ่ง หยุดนั่งสะบัดหาง แล้ววิ่งต่อ
 
+use super::Act;
 use super::rig::{Pose, Turn};
 use crate::Mood;
 use crate::field::Field;
@@ -197,6 +198,33 @@ impl Squirrel {
             seen: 0.0,
             sit: 0.0,
             placed: false,
+        }
+    }
+
+    /// ตัวเดียวบนแท่นราบ นั่งแทะหรือวิ่งอยู่กับที่
+    pub fn model(act: Act, clock: f32) -> Self {
+        let running = matches!(act, Act::Walk | Act::Run);
+        let pace = if running { 1.9 } else { 0.0 };
+        Squirrel {
+            way: 0,
+            s: 0.0,
+            dir: 1.0,
+            n: UP,
+            p: V3::default(),
+            behind: 0.0,
+            late: 0.0,
+            ahead: v3(0.0, 0.0, 1.0),
+            up: UP,
+            pace,
+            left: 0.0,
+            running,
+            phase: (clock * 4.0).fract(),
+            salt: 0.0,
+            size: 1.4,
+            rank: 0.0,
+            seen: 1.0,
+            sit: if running { 0.0 } else { 1.0 },
+            placed: true,
         }
     }
 

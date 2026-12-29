@@ -8,6 +8,7 @@ use crate::{
 };
 
 mod greenery;
+mod items;
 mod shapes;
 
 fn check_mesh(m: &Mesh) {

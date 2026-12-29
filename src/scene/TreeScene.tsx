@@ -30,6 +30,8 @@ export class TreeScene {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(46, 1.5, 0.05, 320);
+  /** วาดไปแล้วกี่ภาพ ตัวเลข FPS บนจอนับจากตรงนี้ */
+  frames = 0;
   private views: Views;
   private wood: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   private leaves: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -146,6 +148,15 @@ export class TreeScene {
     this.refresh(true);
   }
 
+  /** พักการวาดทั้งป่า ตอนหน้าอื่นบังอยู่ */
+  pause(on: boolean) {
+    this.live = !on;
+    this.drawn = performance.now();
+    // ชดเชยเวลาที่พักไปสามวินาที เปิดเว็บมาที่หน้าอื่นก่อน สัตว์จะได้ออกมาครบตอนกลับเข้าป่า
+    if (!on) for (let i = 0; i < 30; i++) this.world.tick(0.1, this.drawn, this.camera);
+    this.refresh(true);
+  }
+
   /** กล้องตามสัตว์ คืน false ถ้าไม่มีตัวให้ตาม */
   follow(name: Animal): boolean {
     this.views.cancel();
@@ -211,6 +222,7 @@ export class TreeScene {
     if (this.world.tick(dt, now, this.camera)) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMappingExposure = this.world.exposure;
     this.renderer.render(this.scene, this.camera);
+    this.frames++;
     this.dirty = false;
   }
 

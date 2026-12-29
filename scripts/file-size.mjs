@@ -1,182 +1,285 @@
 #!/usr/bin/env node
-// ตัวเฝ้าขนาดไฟล์ ฉบับกลางของสกิล file-split (ยกจากชั้นหนัง scripts/file-size.mjs BUGS ข้อ 153 155 173 · ทำเป็นฉบับกลาง BUGS ข้อ 499.1)
-// คัดลอกไปวางที่ <โปรเจกต์>/scripts/file-size.mjs · ค่าตั้งของโปรเจกต์อยู่ scripts/file-size-allow.json (ไม่มีก็ได้)
+// ตัวเฝ้าขนาดไฟล์ ไฟล์กลางไฟล์เดียวใช้ทุกโปรเจกต์ (สกิล file-split)
+// 🔴 ห้ามแก้ในโปรเจกต์ แก้ที่ ~/.claude/skills/file-split/tools/file-size.mjs แล้วคัดลอกทับ <โปรเจกต์>/scripts/file-size.mjs
+//    ของที่ต่างกันแต่ละโปรเจกต์อยู่ scripts/file-size-allow.json · สำเนาไม่ตรงกับฉบับกลาง ตัวเฝ้าบอกเองในหมายเหตุ
 //
-// ใช้:  node scripts/file-size.mjs           ตรวจทั้งโปรเจกต์ บอกไฟล์ที่ใกล้ถึงเวลาแบ่ง ควรแบ่ง และก้อนยาว
+// ใช้:  node scripts/file-size.mjs           ตรวจทั้งโปรเจกต์ บอกไฟล์ที่เกินเกณฑ์ กับจำนวนฟังก์ชันยาว
+//       node scripts/file-size.mjs --blocks  เหมือนแบบแรก และบอกชื่อฟังก์ชันยาวทุกตัว
 //       node scripts/file-size.mjs --staged  ตัวเตือนก่อน commit (.githooks/pre-commit) นับเนื้อตามที่ stage ไว้ เตือนเฉพาะไฟล์ที่แตะ
 // เตือนอย่างเดียวทุกระดับ จบด้วยรหัส 0 เสมอ ไม่กัน commit
 //
-// เกณฑ์ CSS นับจำนวนกฎ เกิน 150 ใกล้ถึงเวลาแบ่ง เกิน 200 ควรแบ่ง · โค้ดอื่นนับบรรทัด ดูบรรทัดถัดไป
-// เกณฑ์ เกิน 450 บรรทัด ใกล้ถึงเวลาแบ่ง · เกิน 600 ควรแบ่ง (บอกจุดตัดที่ใกล้กลางไฟล์) · ก้อนเกิน 200 บรรทัด แยกเป็นส่วนย่อย
-// ไม่นับเทส ไฟล์ *.test.* *.spec.* โฟลเดอร์ __tests__ tests.rs *_tests.rs และโมดูลเทสท้ายไฟล์ Rust (#[cfg(test)] mod …)
-// ก้อน = ฟังก์ชัน Rust ทุกระดับ · คำสั่งระดับบนสุดของ ts tsx js jsx (ต้องมีตัวแยกโค้ด rolldown/utils หรือ oxc-parser ใน node_modules ไม่มีข้าม)
+// เกณฑ์อยู่สกิล file-split ข้อ 1 ที่เดียว · โค้ดเกิน 450 บรรทัด แบ่งเฉพาะที่หลายเรื่องปนกัน · เกิน 600 แบ่งตามเรื่อง · ฟังก์ชันเกิน 100 ดูว่าทำหลายอย่างปนกันไหม
+// CSS นับจำนวนกฎ เกิน 150 กับ 200 แทน 450 กับ 600
+// ไม่นับเทส ไฟล์ *.test.* *.spec.* โฟลเดอร์ __tests__ tests.rs *_tests.rs และโมดูลเทสท้ายไฟล์ Rust (#[cfg(test)] mod …) · ไม่นับโฟลเดอร์ mockups
+// วัดฟังก์ชัน Rust ทุกระดับ · ฟังก์ชันระดับบนสุดของ ts js ไม่วัดหน้าจอ React (tsx jsx) ที่ยาวเพราะโครงหน้า (ต้องมีตัวแยกโค้ด rolldown/utils หรือ oxc-parser ใน node_modules ไม่มีข้าม)
 //
-// file-size-allow.json (ทุกช่องไม่บังคับ)
-//   "scan"   โฟลเดอร์ที่นับ (ตั้งต้นหาเองจาก src src-tauri/src app pages components lib server worker functions)
-//   "skip"   ที่อยู่ที่ขึ้นต้นแบบนี้ไม่นับ เช่น "src/mockups/"
-//   "files"  { "<ที่อยู่>": { "max": <เพดาน>, "why": "<เหตุผล>" } } ไฟล์ที่ยอมให้ยาวเกิน 600 เพดานคือความยาวตอนลงรายการ ห้ามโตต่อ
-//   "blocks" { "<ที่อยู่>": "<เหตุผล>" } ไฟล์ที่ไม่ต้องเตือนก้อนยาว (ไฟล์ข้อมูล ไฟล์ที่ยกจากต้นฉบับ)
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
-import { join, relative } from "node:path";
+// file-size-allow.json (ไม่มีไฟล์นี้ก็ได้ ทุกช่องไม่บังคับ)
+//   "scan"    โฟลเดอร์ที่นับ ไม่ใส่หาเองจาก SCAN_USUAL ข้างล่าง
+//   "skip"    ที่อยู่ที่ขึ้นต้นแบบนี้ไม่นับ เช่น "src/wasm/pkg"
+//   "scripts" true นับ scripts/ ด้วย เว้น scripts/hooks
+//   "files"   { "<ที่อยู่>": { "max": <เพดาน>, "why": "<เหตุผล>" } } ไฟล์ที่ยอมให้ยาวเกิน 600 · ไฟล์ข้อมูลไม่ต้องใส่ max · เรื่องเดียวจริงใส่ max เท่าความยาวตอนลงรายการ
+//   "blocks"  { "<ที่อยู่>": "<เหตุผล>" } ไฟล์ที่ไม่ต้องบอกฟังก์ชันยาว (ไฟล์ที่ยกจากต้นฉบับ)
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
+import { homedir } from "node:os";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const WARN = 450, MAX = 600, BLOCK = 200;
-const arg = (a) => process.argv.some((x) => x.trim() === a);
-const STAGED = arg("--staged");
-
-const here = join(fileURLToPath(import.meta.url), "..");
-let ROOT = join(here, "..");
-try { ROOT = execSync("git rev-parse --show-toplevel", { cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* ไม่ใช่ git ใช้โฟลเดอร์แม่ของ scripts */ }
-
-const git = (cmd) => execSync(`git -c core.quotepath=off ${cmd}`, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] });
-const CONF_REL = "scripts/file-size-allow.json";
-const confText = () => {
-  if (STAGED) { try { return git(`show ":${CONF_REL}"`); } catch { /* ยังไม่อยู่ใน git */ } }
-  const p = join(ROOT, CONF_REL);
-  return existsSync(p) ? readFileSync(p, "utf8") : "{}";
-};
-let conf = {};
-try { conf = JSON.parse(confText()); } catch (e) { console.log(`อ่าน ${CONF_REL} ไม่ได้ (${e.message}) ใช้ค่าตั้งต้น`); }
-const allow = conf.files ?? {}, blockAllow = conf.blocks ?? {};
-const SKIP = (conf.skip ?? []).map((s) => s.replace(/\\/g, "/"));
-const SCAN = (conf.scan ?? ["src", "src-tauri/src", "app", "pages", "components", "lib", "server", "worker", "functions"]).filter((d) => existsSync(join(ROOT, d)));
-
-const notes = [];
-let parse = null;
-try { const m = await import("rolldown/utils"); parse = (p, t) => m.parseSync(p, t, { lang: langOf(p) }); } catch {
-  try { const m = await import("oxc-parser"); parse = (p, t) => m.parseSync(p, t, { lang: langOf(p) }); } catch { /* ไม่มีตัวแยกโค้ด */ }
-}
-function langOf(p) { return p.endsWith(".tsx") ? "tsx" : p.endsWith(".ts") ? "ts" : p.endsWith(".jsx") ? "jsx" : "js"; }
-
+const WARN = 450,
+  MAX = 600,
+  CSS_WARN = 150,
+  CSS_MAX = 200,
+  BLOCK = 100;
+// prettier-ignore
+const SCAN_USUAL = ["src", "src-tauri/src", "app", "pages", "components", "lib", "server", "worker", "functions", "web/src", "crates", "rust", "engine/src"];
 const EXT = /\.(tsx?|jsx?|mjs|cjs|vue|svelte|css|scss|rs)$/;
-const NOT_DIR = new Set(["node_modules", "dist", "build", ".next", ".svelte-kit", "target", "coverage", ".wrangler", ".open-next", "vendor", "__tests__", ".git", "mockups"]);
-const relOf = (p) => relative(ROOT, p).split("\\").join("/");
-const isTest = (r) => /\.(test|spec)\.[^/]+$/.test(r) || r.endsWith("/tests.rs") || /_tests\.rs$/.test(r);
-const walk = (d) => readdirSync(d).flatMap((n) => {
-  if (NOT_DIR.has(n)) return [];
-  const p = join(d, n);
-  return statSync(p).isDirectory() ? walk(p) : [p];
-});
+// prettier-ignore
+const NOT_DIR = new Set(["node_modules", "dist", "build", ".next", ".svelte-kit", "coverage", ".wrangler", ".open-next", "vendor", "__tests__", ".git", "mockups"]);
 
-let staged = new Set(), tracked = null;
+const arg = (a) => process.argv.some((x) => x.trim() === a); // ตัดช่องว่างท้าย กันไฟล์ hook ที่ได้ CRLF ส่ง "--staged\r"
+const STAGED = arg("--staged"),
+  NAMES = STAGED || arg("--blocks");
+
+const self = fileURLToPath(import.meta.url),
+  here = join(self, "..");
+let ROOT = join(here, "..");
+try {
+  // prettier-ignore
+  ROOT = execSync("git rev-parse --show-toplevel", { cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+} catch {
+  /* ไม่ใช่ git ใช้โฟลเดอร์แม่ของ scripts */
+}
+const git = (cmd) =>
+  execSync(`git -c core.quotepath=off ${cmd}`, {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+const lf = (text) => text.replace(/\r\n/g, "\n");
+const notes = [];
+
+/** ค่าตั้งของโปรเจกต์ · ตอน commit อ่านตามที่จะเข้า commit แก้เพดานบนดิสก์โดยไม่ stage แล้วต้องไม่ผ่าน */
+const CONF_REL = "scripts/file-size-allow.json";
+function readConf() {
+  let text = "{}";
+  const disk = join(ROOT, CONF_REL);
+  if (existsSync(disk)) text = readFileSync(disk, "utf8");
+  if (STAGED) {
+    try {
+      text = git(`show ":${CONF_REL}"`);
+    } catch {
+      /* ยังไม่อยู่ใน git */
+    }
+  }
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    notes.push(`อ่าน ${CONF_REL} ไม่ได้ (${e.message}) ใช้ค่าตั้งต้น`);
+    return {};
+  }
+}
+const conf = readConf(),
+  allow = conf.files ?? {},
+  blockAllow = conf.blocks ?? {},
+  skip = (conf.skip ?? []).map((s) => s.replaceAll("\\", "/")),
+  scan = (conf.scan ?? SCAN_USUAL).filter((d) => existsSync(join(ROOT, d)));
+
+// สำเนาในโปรเจกต์ต้องตรงกับฉบับกลาง · เครื่องที่ไม่มีสกิลในบ้าน (คลาวด์) เทียบกับสำเนาสกิลในโปรเจกต์
+const MASTER = ".claude/skills/file-split/tools/file-size.mjs",
+  master = [join(homedir(), MASTER), join(ROOT, MASTER)].find((p) => existsSync(p));
+if (master && lf(readFileSync(master, "utf8")) !== lf(readFileSync(self, "utf8")))
+  notes.push(`ตัวเฝ้านี้ไม่ตรงกับฉบับกลางในสกิล file-split คัดลอก ${master.replaceAll("\\", "/")} มาทับ`);
+
+const langOf = (p) => (/\.[mc]?js$/.test(p) ? "js" : "ts");
+let parse = null;
+for (const from of ["rolldown/utils", "oxc-parser"]) {
+  if (parse) break;
+  try {
+    const { parseSync } = await import(from);
+    parse = (p, text) => parseSync(p, text, { lang: langOf(p) });
+  } catch {
+    /* โปรเจกต์นี้ไม่มีตัวแยกโค้ดตัวนี้ */
+  }
+}
+
+// ที่อยู่ไฟล์เทียบด้วย / เสมอ Windows ได้ \ จาก path
+const relOf = (p) => relative(ROOT, p).replaceAll("\\", "/");
+const isTest = (r) => /\.(test|spec)\.[^/]+$/.test(r) || r.endsWith("/tests.rs") || r.endsWith("_tests.rs");
+/** target ข้าง Cargo.toml คือผลคอมไพล์ ที่อื่นเป็นชื่อโฟลเดอร์โค้ดได้ */
+const isOutput = (dir, name) => NOT_DIR.has(name) || (name === "target" && existsSync(join(dir, "Cargo.toml")));
+const walk = (dir) =>
+  readdirSync(dir).flatMap((name) => {
+    if (isOutput(dir, name)) return [];
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+
+let staged = new Set(),
+  tracked = null;
 if (STAGED) {
   try {
     staged = new Set(git("diff --cached --name-only -z --diff-filter=ACMR").split("\0").filter(Boolean));
     tracked = new Set(git("ls-files -z").split("\0").filter(Boolean));
-  } catch { /* ไม่ใช่ที่เก็บ git */ }
+  } catch {
+    /* ไม่ใช่ที่เก็บ git */
+  }
 }
-const files = [...new Set(SCAN.flatMap((d) => walk(join(ROOT, d))))]
-  .filter((p) => { const r = relOf(p); return EXT.test(r) && !isTest(r) && !SKIP.some((s) => r.startsWith(s)); })
-  .filter((p) => !tracked || tracked.has(relOf(p)) || staged.has(relOf(p)));
-
-const textOf = (p) => {
+const code = scan.flatMap((d) => walk(join(ROOT, d))).filter((p) => EXT.test(p));
+const scripts =
+  conf.scripts && existsSync(join(ROOT, "scripts"))
+    ? walk(join(ROOT, "scripts")).filter((p) => /\.m?js$/.test(p) && !relOf(p).startsWith("scripts/hooks/"))
+    : [];
+const files = [...new Set([...code, ...scripts])].filter((p) => {
   const r = relOf(p);
-  if (STAGED && staged.has(r)) { try { return git(`show ":${r}"`); } catch { notes.push(`อ่าน ${r} ตามที่ stage ไว้ไม่ได้ นับจากดิสก์แทน`); } }
-  return readFileSync(p, "utf8");
-};
+  return !isTest(r) && !skip.some((s) => r.startsWith(s)) && (!tracked || tracked.has(r) || staged.has(r));
+});
 
-/** จำนวนบรรทัดที่นับ · Rust ตัดโมดูลเทสเฉพาะเมื่ออยู่ท้ายไฟล์จริง (เทสอยู่กลางไฟล์นับทั้งไฟล์ ไม่ให้โค้ดข้างหลังหลุด) */
-function count(p) {
-  const L = textOf(p).replace(/\r\n/g, "\n").split("\n");
-  const all = L.length - (L[L.length - 1] === "" ? 1 : 0);
-  if (p.endsWith(".rs")) {
-    const i = L.findIndex((l, k) => /^#\[cfg\(test\)\]/.test(l) && /^(pub(\([^)]*\))?\s+)?mod\s+\w+\s*\{/.test(L[k + 1] ?? ""));
-    if (i >= 0) {
-      const j = L.findIndex((l, k) => k > i + 1 && l.replace(/\s*\/\/.*$/, "").trimEnd() === "}");
-      if (j >= 0 && L.slice(j + 1).every((l) => !l.trim() || /^\s*\/\//.test(l))) return i;
+/** เนื้อไฟล์ที่นับ · ตอน commit ไฟล์ที่ stage ไว้อ่านจาก index */
+function textOf(p) {
+  const r = relOf(p);
+  if (STAGED && staged.has(r)) {
+    try {
+      return lf(git(`show ":${r}"`));
+    } catch {
+      notes.push(`อ่าน ${r} ตามที่ stage ไว้ไม่ได้ นับจากดิสก์แทน`);
     }
   }
-  return all;
+  return lf(readFileSync(p, "utf8"));
 }
 
-/** CSS นับจำนวนกฎ ไม่นับบรรทัด (BUGS ข้อ 733) · Prettier แตกกฎหนึ่งเป็นราวหกบรรทัด ไฟล์เดิมยาวขึ้นราวสี่เท่าครึ่งทั้งที่เนื้อเท่าเดิม นับกฎแล้วจัดหรือยังไม่จัดได้เลขเดียวกัน
-    150 กฎจัดแล้วราว 900 บรรทัด · @media @container @supports @layer เป็นกล่องครอบ ไม่นับเป็นกฎ จังหวะใน @keyframes ไม่นับ */
-const CSS_WARN = 150, CSS_MAX = 200;
+/** บรรทัดที่นับ · Rust ตัดโมดูลเทสเฉพาะเมื่ออยู่ท้ายไฟล์จริง เทสอยู่กลางไฟล์นับทั้งไฟล์ ไม่ให้โค้ดข้างหลังหลุด */
+function linesOf(p, text) {
+  const all = text.split("\n");
+  if (all.at(-1) === "") all.pop();
+  if (!p.endsWith(".rs")) return all;
+  const from = all.findIndex(
+    (l, k) => l.startsWith("#[cfg(test)]") && /^(pub(\([^)]*\))?\s+)?mod\s+\w+\s*\{/.test(all[k + 1] ?? ""),
+  );
+  if (from < 0) return all;
+  const end = all.findIndex((l, k) => k > from + 1 && l.replace(/\s*\/\/.*$/, "").trimEnd() === "}");
+  const last = end >= 0 && all.slice(end + 1).every((l) => !l.trim() || /^\s*\/\//.test(l));
+  return last ? all.slice(0, from) : all;
+}
+
+/** จำนวนกฎของ CSS · ตัวจัดบรรทัดแตกกฎหนึ่งเป็นราวหกบรรทัด นับกฎแล้วจัดหรือยังไม่จัดได้เลขเดียวกัน
+    @media @container @supports @layer เป็นกล่องครอบ ไม่นับ · @keyframes หนึ่งชุดนับหนึ่ง */
 function cssRules(text) {
   const s = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
-  let rules = 0, frames = 0;
+  let rules = 0,
+    frames = 0;
   const open = [];
-  for (const m of s.matchAll(/([^{};]*)([{};])/g)) {
-    if (m[2] === "{") {
-      const head = m[1].trim(), kind = /^@keyframes\b|^@-\w+-keyframes\b/.test(head) ? "frames" : /^@(media|container|supports|layer|scope)\b/.test(head) ? "box" : "rule";
-      if (kind === "frames") { rules++; frames++; } else if (kind === "rule" && !frames) rules++;
+  for (const [, before, mark] of s.matchAll(/([^{};]*)([{};])/g)) {
+    if (mark === "{") {
+      const head = before.trim();
+      let kind = "rule";
+      if (/^@(-\w+-)?keyframes\b/.test(head)) kind = "frames";
+      else if (/^@(media|container|supports|layer|scope)\b/.test(head)) kind = "box";
+      if (kind === "frames" || (kind === "rule" && !frames)) rules++;
+      if (kind === "frames") frames++;
       open.push(kind);
-    } else if (m[2] === "}" && open.pop() === "frames") frames--;
+    } else if (mark === "}" && open.pop() === "frames") frames--;
   }
   return rules;
 }
-/** ขนาดของไฟล์ตามหน่วยของมัน กับเกณฑ์ของหน่วยนั้น */
-const sizeOf = (p, lines) => (p.endsWith(".css") ? { n: cssRules(textOf(p)), unit: "กฎ", warn: CSS_WARN, max: CSS_MAX } : { n: lines, unit: "บรรทัด", warn: WARN, max: MAX });
 
-/** จุดตัดที่แนะนำ เส้นแบ่งหัวข้อหรือฟังก์ชันระดับบนสุดที่ใกล้กลางไฟล์ที่สุด */
-function cutHint(p, n) {
-  const L = textOf(p).replace(/\r\n/g, "\n").split("\n").slice(0, n);
-  const marks = L.map((l, i) => ((p.endsWith(".css") && /^\/\*/.test(l)) || /^(\/\*|\/\/)\s?-{4,}/.test(l) || /^(export\s+)?(default\s+)?(async\s+)?(function|class)\s/.test(l) || /^(pub(\([^)]*\))?\s+)?(async\s+)?fn\s/.test(l) ? i : -1)).filter((i) => i > 0);
-  if (!marks.length) return "";
-  const best = marks.reduce((a, b) => (Math.abs(b - n / 2) < Math.abs(a - n / 2) ? b : a));
-  return ` · จุดตัดที่ใกล้กลางไฟล์ บรรทัด ${best + 1}: ${L[best].trim().slice(0, 60)}`;
+/** ฟังก์ชัน Rust จบที่ } ระดับย่อหน้าเดียวกับบรรทัด fn มีความเห็นต่อท้ายได้ */
+function rustFns(lines) {
+  const FN = /^( *)(?:pub(?:\([^)]*\))? )?(?:const )?(?:async )?(?:unsafe )?(?:extern "[^"]+" )?fn (\w+)/;
+  return lines.flatMap((l, i) => {
+    const m = FN.exec(l);
+    if (!m || /[;}]\s*$/.test(l)) return []; // ฟังก์ชันบรรทัดเดียว หรือแค่ประกาศ
+    const end = lines.findIndex((x, k) => k > i && x.replace(/\s*\/\/.*$/, "").trimEnd() === `${m[1]}}`);
+    return end < 0 ? [] : [{ name: m[2], line: i + 1, len: end - i + 1 }];
+  });
 }
 
-/** ก้อนที่ยาวเกิน BLOCK บรรทัด */
-function longBlocks(p, n) {
-  const L = textOf(p).replace(/\r\n/g, "\n").split("\n").slice(0, n);
-  const out = [];
-  if (p.endsWith(".rs")) {
-    const FN = /^( *)(?:pub(?:\([^)]*\))? )?(?:const )?(?:async )?(?:unsafe )?(?:extern "[^"]+" )?fn (\w+)/;
-    for (let i = 0; i < L.length; i++) {
-      const m = L[i].match(FN);
-      if (!m || /\}\s*$/.test(L[i]) || /;\s*$/.test(L[i])) continue;
-      const close = m[1] + "}";
-      let j = i + 1;
-      while (j < L.length && L[j].replace(/\s*\/\/.*$/, "").trimEnd() !== close) j++;
-      if (j < L.length && j - i + 1 > BLOCK) out.push({ name: m[2], line: i + 1, len: j - i + 1 });
-    }
-    return out;
+const isFn = (n) => /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/.test(n?.type ?? "");
+/** ฟังก์ชันที่ประกาศตรง ๆ หรือส่งเข้าตัวห่อ เช่น make(() => { … }) · ตาราง ชนิดข้อมูล และคำสั่งลอยไม่นับ */
+const holdsFn = (d) =>
+  isFn(d) || (d.declarations ?? []).some(({ init }) => isFn(init) || (init?.arguments ?? []).some(isFn));
+
+/** ฟังก์ชันระดับบนสุดของ ts js */
+function scriptFns(p, lines) {
+  if (!parse) {
+    const why = "ไม่ได้วัดฟังก์ชันของไฟล์ ts js เพราะไม่มี rolldown หรือ oxc-parser ใน node_modules";
+    if (!notes.includes(why)) notes.push(why);
+    return [];
   }
-  if (!/\.(tsx?|jsx?|mjs|cjs)$/.test(p)) return out;
-  if (!parse) { if (!notes.some((x) => x.startsWith("ไม่ได้วัดก้อน"))) notes.push("ไม่ได้วัดก้อนยาวของไฟล์ ts tsx js เพราะไม่มี rolldown หรือ oxc-parser ใน node_modules"); return out; }
-  const text = L.join("\n");
-  let r;
-  try { r = parse(p, text); } catch (e) { notes.push(`แยกโค้ด ${relOf(p)} ไม่ได้ (${String(e.message).slice(0, 80)})`); return out; }
-  if (r.errors?.length) { notes.push(`แยกโค้ด ${relOf(p)} ไม่ได้ ข้ามการวัดก้อนของไฟล์นี้`); return out; }
-  const starts = [0];
-  for (let i = 0; i < text.length; i++) if (text[i] === "\n") starts.push(i + 1);
-  const lineOf = (o) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= o) lo = m; else hi = m - 1; } return lo; };
-  for (const st of r.program.body) {
-    const a = lineOf(st.start), b = lineOf(st.end);
-    if (b - a + 1 <= BLOCK) continue;
-    const d = st.declaration ?? st;
-    const name = d.id?.name ?? d.declarations?.[0]?.id?.name ?? (st.type === "ExportDefaultDeclaration" ? "export default" : st.type);
-    out.push({ name, line: a + 1, len: b - a + 1 });
+  const text = lines.join("\n");
+  let tree;
+  try {
+    tree = parse(p, text);
+  } catch (e) {
+    tree = { errors: [e] };
   }
-  return out;
+  if (tree.errors?.length) {
+    const why = String(tree.errors[0].message ?? tree.errors[0]).slice(0, 80);
+    notes.push(`แยกโค้ด ${relOf(p)} ไม่ได้ ข้ามการวัดฟังก์ชันของไฟล์นี้ (${why})`);
+    return [];
+  }
+  const lineAt = (offset) => text.slice(0, offset).split("\n").length;
+  return tree.program.body
+    .map((st) => ({ st, d: st.declaration ?? st }))
+    .filter(({ d }) => holdsFn(d))
+    .map(({ st, d }) => {
+      const line = lineAt(st.start);
+      return {
+        name: d.id?.name ?? d.declarations?.[0]?.id?.name ?? "export default",
+        line,
+        len: lineAt(st.end) - line + 1,
+      };
+    });
 }
 
-const warn = [], fail = [], stale = [], blocks = [];
+function longFns(p, lines) {
+  let all = [];
+  if (p.endsWith(".rs")) all = rustFns(lines);
+  else if (/\.[mc]?[jt]s$/.test(p)) all = scriptFns(p, lines);
+  return all.filter((f) => f.len > BLOCK);
+}
+
+const near = [],
+  over = [],
+  stale = [],
+  long = [];
 for (const p of files) {
-  const rel = relOf(p), lines = count(p), { n, unit, warn: near, max } = sizeOf(p, lines), a = allow[rel];
-  if (!blockAllow[rel] && (!STAGED || staged.has(rel))) for (const b of longBlocks(p, lines)) blocks.push(`${rel} ${b.name} บรรทัด ${b.line} ยาว ${b.len} บรรทัด`);
-  if (a) {
-    if (n > a.max) fail.push(`${rel} ${n} ${unit} เกินเพดานในรายการยกเว้น ${a.max} (${a.why})${cutHint(p, lines)}`);
+  const rel = relOf(p);
+  if (STAGED && !staged.has(rel)) continue;
+  const text = textOf(p),
+    lines = linesOf(p, text),
+    css = p.endsWith(".css"),
+    [n, unit, warn, max] = css ? [cssRules(text), "กฎ", CSS_WARN, CSS_MAX] : [lines.length, "บรรทัด", WARN, MAX],
+    known = allow[rel];
+  if (!blockAllow[rel])
+    for (const f of longFns(p, lines)) long.push(`${rel} ${f.name} บรรทัด ${f.line} ยาว ${f.len} บรรทัด`);
+  if (known) {
+    if (n > (known.max ?? Infinity))
+      over.push(`${rel} ${n} ${unit} เกินเพดานในรายการยกเว้น ${known.max} (${known.why}) ดูอีกครั้งว่ายังเป็นเรื่องเดียวไหม`);
     else if (n <= max) stale.push(`${rel} เหลือ ${n} ${unit} ไม่เกิน ${max} แล้ว เอาออกจากรายการยกเว้นได้`);
-    continue;
-  }
-  if (n > max) fail.push(`${rel} ${n} ${unit} เกิน ${max}${cutHint(p, lines)}`);
-  else if (n > near) warn.push(`${rel} ${n} ${unit}`);
+  } else if (n > max) over.push(`${rel} ${n} ${unit} เกิน ${max}`);
+  else if (n > warn) near.push(`${rel} ${n} ${unit}`);
 }
-for (const rel of Object.keys(allow)) if (!files.some((p) => relOf(p) === rel)) stale.push(`${rel} ไม่มีไฟล์นี้แล้ว เอาออกจากรายการยกเว้น`);
-for (const rel of Object.keys(blockAllow)) if (!files.some((p) => relOf(p) === rel)) stale.push(`${rel} ไม่มีไฟล์นี้แล้ว เอาออกจากรายการยกเว้นก้อนยาว`);
+const seen = new Set(files.map(relOf));
+for (const rel of new Set([...Object.keys(allow), ...Object.keys(blockAllow)]))
+  if (!seen.has(rel)) stale.push(`${rel} ไม่มีไฟล์นี้แล้ว เอาออกจากรายการยกเว้น`);
 
-// ตอน commit เตือนเฉพาะไฟล์ที่แตะ ไม่พิมพ์รายการเดิมซ้ำทุก commit
-const touched = (x) => staged.has(x.split(" ")[0]);
-if (STAGED) { warn.splice(0, warn.length, ...warn.filter(touched)); fail.splice(0, fail.length, ...fail.filter(touched)); }
-const out = [];
-if (blocks.length) out.push(`ก้อนยาว (เกิน ${BLOCK} บรรทัด) ${blocks.length} ก้อน แยกเป็นส่วนย่อยตอนแตะ ไม่ต้องถามก่อน (สกิล file-split)`, ...blocks.map((x) => "  " + x));
-if (warn.length) out.push(`ใกล้ถึงเวลาแบ่ง (โค้ดเกิน ${WARN} บรรทัด CSS เกิน ${CSS_WARN} กฎ) ${warn.length} ไฟล์ แบ่งตอนแตะไฟล์นั้น ไม่ต้องถามก่อน`, ...warn.map((x) => "  " + x));
-if (stale.length) out.push("รายการยกเว้นที่ควรเก็บกวาด", ...stale.map((x) => "  " + x));
-if (fail.length) out.push(`ควรแบ่ง (เกิน ${MAX} บรรทัด) ${fail.length} ไฟล์ · เตือนอย่างเดียว ไม่กัน commit · แบ่งตามความหมาย ไม่ต้องถามก่อน (สกิล file-split)`, ...fail.map((x) => "  " + x));
-if (notes.length) out.push("หมายเหตุ", ...notes.map((x) => "  " + x));
-out.push(`ตรวจ ${files.length} ไฟล์ ในโฟลเดอร์ ${SCAN.join(" ") || "(ไม่เจอโฟลเดอร์โค้ด ตั้ง scan ใน " + CONF_REL + ")"} · ควรแบ่ง ${fail.length} · ใกล้ถึงเวลาแบ่ง ${warn.length} · ก้อนยาว ${blocks.length}`);
-console.log(out.join("\n"));
+const group = (title, list) => (list.length ? [title, ...list.map((x) => `  ${x}`)] : []);
+const where = [...scan, ...(scripts.length ? ["scripts"] : [])].join(" ");
+console.log(
+  [
+    ...group(`ฟังก์ชันเกิน ${BLOCK} บรรทัด ${long.length} ตัว · ดูเฉพาะตัวที่แก้ในงานนี้ ทำหลายอย่างปนกันค่อยแยก`, NAMES ? long : []),
+    ...group(
+      `เกิน ${WARN} บรรทัด (CSS เกิน ${CSS_WARN} กฎ) ${near.length} ไฟล์ · แบ่งเฉพาะที่หลายเรื่องปนกัน เรื่องเดียวให้อยู่ต่อ`,
+      near,
+    ),
+    ...group("รายการยกเว้นที่ควรเก็บกวาด", stale),
+    ...group(
+      `เกิน ${MAX} บรรทัด (CSS เกิน ${CSS_MAX} กฎ) ${over.length} ไฟล์ · แบ่งตามเรื่องหลังงานที่สั่งเสร็จ เรื่องเดียวจริงลงรายการยกเว้นแล้วบอกเหตุผล (สกิล file-split ข้อ 1)`,
+      over,
+    ),
+    ...group("หมายเหตุ", notes),
+    `ตรวจ ${files.length} ไฟล์ ในโฟลเดอร์ ${where || `(ไม่เจอโฟลเดอร์โค้ด ตั้ง scan ใน ${CONF_REL})`} · เกิน ${MAX} ${over.length} ไฟล์ · เกิน ${WARN} ${near.length} ไฟล์ · ฟังก์ชันเกิน ${BLOCK} ${long.length} ตัว`,
+  ].join("\n"),
+);
 process.exit(0);

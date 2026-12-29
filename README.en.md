@@ -2,7 +2,7 @@
 
 [ไทย](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-0.1.2-2f7d5d)
+![version](https://img.shields.io/badge/version-0.2.0-2f7d5d)
 ![Rust](https://img.shields.io/badge/Rust-2024%20edition-b7410e?logo=rust)
 ![three.js](https://img.shields.io/badge/three.js-0.188-black?logo=threedotjs)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-SIMD-654ff0?logo=webassembly&logoColor=white)
@@ -12,7 +12,7 @@
 
 [One photograph of an old tree](https://www.pexels.com/photo/green-leafed-tree-38136/) by [vee terzy](https://www.pexels.com/@veeterzy/), rebuilt as a 3D model, with a living forest around it. Turn it in your browser, change the hour, the season and the weather, follow a deer or watch a bird sit on its eggs, then save the tree as a `.glb` file for a game or for Blender.
 
-Nothing in the forest is a downloaded asset. The bark, the leaves, the animals and every sound are made by code: Rust compiled to WebAssembly shapes them, three.js draws them, Web Audio plays them.
+Nothing in the forest is a downloaded asset. The bark, the leaves, the animals and every sound are made by code: Rust compiled to WebAssembly shapes them, three.js draws them, Web Audio plays them. The 37 butterflies are modelled by scripts in Blender, with every wing pattern drawn from scratch after photographs of the real species.
 
 <p align="center">
   <img src="docs/shots/01-sai.png" width="820" alt="A large mossy tree in a sunlit clearing, with many kinds of trees around it"><br>
@@ -29,6 +29,8 @@ Nothing in the forest is a downloaded asset. The bark, the leaves, the animals a
 - **Weather.** Clear, cloudy, rain, storm, after the rain, fog and snow. Snow piles up until it buries the grass.
 - **Animals.** Deer, rabbits, hedgehogs, squirrels that run along the real branches, and birds. One pair takes turns sitting on the eggs. Butterflies, bees and dragonflies by day, fireflies by night.
 - **Sound.** Wind, rain, thunder, birdsong, insects and frogs, all synthesised live and following the hour and the weather.
+- **Things in the forest (ของในป่า).** A page that shows 80 pieces one at a time. Turn them, pick a pose, change the light and the background, and save any model as `.glb`.
+- **37 butterflies** from 36 real species, with both sides of the wings, that open, fold and fly. For now they live on that page; the forest still has the older, simpler butterflies.
 
 | | |
 |---|---|
@@ -36,6 +38,11 @@ Nothing in the forest is a downloaded asset. The bark, the leaves, the animals a
 | Snow, deep enough to bury the grass | Autumn |
 | ![Night with a moon and fireflies](docs/shots/03-klangkhuen-chan.png) | ![A bird sitting in the nest](docs/shots/09-nok-kok-khai.png) |
 | Moonlight and fireflies | One of the pair on the nest |
+
+![Blue morpho: upper side, underside, folded and flying](docs/butterflies/blue.webp)
+![Rajah Brooke's birdwing: upper side, underside, folded and flying](docs/butterflies/brooke.webp)
+
+The blue morpho and Rajah Brooke's birdwing. Pictures of all of them are in [docs/butterflies](docs/butterflies/).
 
 ## Run it
 
@@ -59,6 +66,13 @@ npm run dev
 Then open <http://localhost:3910>. The panel and buttons are in Thai. Sound starts after your first click, because browsers do not allow it earlier.
 
 ## What's new
+
+**0.2.0**
+
+- The ของในป่า page shows 80 pieces of the forest one at a time: pick a pose, roll another of the same kind, change the light and background, save as `.glb`.
+- 37 new butterfly models, each with a full and a light version.
+- An FPS counter in the top right corner, which can be turned off under ฉาก.
+- A wiki for whoever edits the code (in Thai), and the Rust tests grew to 61.
 
 **0.1.2**
 
@@ -84,6 +98,7 @@ Then open <http://localhost:3910>. The panel and buttons are in Thai. Sound star
 - **The panel on the right** holds 75 sliders in groups that fold. Everything can be changed, and anything set to 0% is gone completely.
 - **Time, season and weather** can be set by hand or left to run on their own.
 - **Slow computer?** Lower the image sharpness slider (ความคมของภาพ) first.
+- **ของในป่า** is the button in the top right corner. Choose a piece from the list on the left and drag to turn it; ไปดูในป่า takes you back to the forest to see it in place.
 - **Your settings are remembered** in the browser.
 
 ### The `.glb` file
@@ -117,6 +132,7 @@ tree-lab/
 │   │   ├── woods.rs woods/               # nine kinds of surrounding tree
 │   │   ├── life.rs                       # insects, fireflies, distant birds
 │   │   ├── fauna/                        # deer, rabbits, hedgehogs, squirrels, birds
+│   │   ├── items.rs                      # one piece at a time, for the ของในป่า page
 │   │   └── tests.rs tests/               # tests for the tree and the ground
 │   └── examples/                         # try the bark, time a build
 ├── src/                                  # the page
@@ -127,8 +143,11 @@ tree-lab/
 │   ├── engine/                           # talks to the modeller in background threads
 │   └── check/                            # the page checker
 ├── public/reference.jpg                  # the reference photo by vee terzy
+├── public/models/                        # the butterfly models the page loads
+├── models/butterflies/                   # Blender scripts, how-to and species list
+├── mockups/                              # screen designs tried before the real thing
 ├── scripts/                              # builds the WebAssembly, watches file sizes
-├── docs/                                 # pictures, test reports, work notes
+├── docs/                                 # wiki, pictures, test reports, work notes
 └── CLAUDE.md                             # rules and pitfalls for whoever edits the code
 ```
 
@@ -140,10 +159,13 @@ tree-lab/
 | Ground and surrounding forest | `engine/src/terrain.rs` `floor.rs` `props.rs` `woods/` | Rust |
 | Animals, their bodies and habits | `engine/src/fauna/` | Rust |
 | Insects and fireflies | `engine/src/life.rs` | Rust |
+| Butterfly models | `models/butterflies/` | Python in Blender |
 | Light, sky, weather, seasons, camera | `src/scene/` | three.js |
 | Sound | `src/sound/` | Web Audio |
-| Panel and buttons | `src/ui/` | React and Tailwind |
+| Panel, buttons and the ของในป่า page | `src/ui/` | React and Tailwind |
 | Page checker | `src/check/` | |
+
+How each part works, and why it was done that way, is in the [wiki](docs/WIKI.md) (in Thai).
 
 Every file in `src/` ends in `.tsx`, even the ones without any interface. Some download managers take `.ts` for a video file and steal it from the browser, which leaves a blank page.
 
@@ -156,13 +178,13 @@ Every file in `src/` ends in `.tsx`, even the ones without any interface. Some d
 | `npm run build` | Check types and build the page into `dist/` |
 | `npm run check` | Check types only |
 | `npm run check:size` | List files that have grown too long |
-| `cargo test --release` in `engine/` | Run the 56 Rust tests |
+| `cargo test --release` in `engine/` | Run the 61 Rust tests |
 | `cargo clippy --all-targets` in `engine/` | Lint; there should be no warnings |
 
 ## Tests
 
-- **56 Rust tests** look at the shape of the tree, the bark, the ground and how the animals move.
-- **A page checker.** Open <http://localhost:3910/?check=1> while the development server is running and leave it for about three minutes. It tries every slider, button and view by itself.
+- **61 Rust tests** look at the shape of the tree, the bark, the ground and how the animals move.
+- **A page checker.** Open <http://localhost:3910/?check=1> while the development server is running and leave it for three to five minutes. It tries every slider, button and view by itself.
 
 **Not tried yet:** opening the `.glb` in Blender or a game engine, and running on a real phone.
 
@@ -181,6 +203,7 @@ Everything here is open source. None of it is copied into this repository; `npm`
 | [three.js](https://threejs.org) | 0.188 | Draws the 3D scene and writes the `.glb` | MIT |
 | [React](https://react.dev) | 19.3 | The panel and buttons | MIT |
 | [Tailwind CSS](https://tailwindcss.com) | 4.3 | Styling | MIT |
+| [Blender](https://www.blender.org) | 5.3 | Models the butterflies; not needed to run the page | GPL |
 | [Vite](https://vite.dev) | 8.4 | Development server and build | MIT |
 | [TypeScript](https://www.typescriptlang.org) | 7.1 | Type checking | Apache-2.0 |
 | [Sarabun](https://fonts.google.com/specimen/Sarabun) | 5.3 (Fontsource) | Thai and Latin text | OFL-1.1 |
@@ -191,6 +214,8 @@ Everything here is open source. None of it is copied into this repository; `npm`
 This project began with one picture. Thank you to **[vee terzy](https://www.pexels.com/@veeterzy/)**, who took [Green Leafed Tree](https://www.pexels.com/photo/green-leafed-tree-38136/) and shared it on Pexels for anyone to use. The shape of the tree and the colours of its bark come from that photo.
 
 A copy is kept in `public/reference.jpg` so you can lay it over the model and compare. It is used under the [Pexels license](https://www.pexels.com/license/) and still belongs to its photographer. vee terzy has no part in this project and has not endorsed it.
+
+The species, range and sources for every butterfly are listed in [SPECIES.md](models/butterflies/SPECIES.md). The photographs used as a guide are not in this repository.
 
 ## Contact
 

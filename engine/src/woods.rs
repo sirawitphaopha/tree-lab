@@ -57,6 +57,21 @@ pub fn ring(p: &FloorParams) -> (Mesh, Mesh) {
     (leaves, trunks)
 }
 
+/// ไม้ชนิดเดียวต้นเดียว ปลูกที่จุดกลาง คืนใบกับลำต้น
+pub fn single(kind: usize, seed: u32) -> (Mesh, Mesh) {
+    let (mut leaves, mut trunks) = (Mesh::default(), Mesh::default());
+    if let Some(grow) = ALL.get(kind) {
+        grow(&mut Plot {
+            leaves: &mut leaves,
+            trunks: &mut trunks,
+            rng: Rng::new(crate::math::scramble(seed)),
+            at: V3::default(),
+            seed,
+        });
+    }
+    (leaves, trunks)
+}
+
 fn room(taken: &[(V3, f32)], q: V3) -> f32 {
     taken
         .iter()

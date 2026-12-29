@@ -11,7 +11,7 @@ mod rig;
 mod small;
 
 use climb::{Routes, Squirrel};
-use flock::Flock;
+use flock::{Bird, Flock};
 use herd::{Beast, Block};
 use hide::Hide;
 use rig::{Bone, Pose, Turn};
@@ -81,8 +81,70 @@ pub fn animal_joints(kind: usize) -> usize {
     ALL.get(kind).map_or(0, |&k| build(k).0.len())
 }
 
+/// โครงกระดูกของชนิดหนึ่ง สี่ค่าต่อข้อ ลำดับข้อแม่ (ติดลบคือไม่มี) กับจุดหมุนในท่ายืนตรง
+#[wasm_bindgen]
+#[must_use]
+pub fn animal_rig(kind: usize) -> Vec<f32> {
+    let bones = ALL.get(kind).map_or_else(Vec::new, |&k| Joints::of(k).0);
+    bones
+        .iter()
+        .flat_map(|&(parent, q)| [parent.map_or(-1.0, |p| p as f32), q.x, q.y, q.z])
+        .collect()
+}
+
+/// ท่าที่เลือกดูได้ตอนวางสัตว์ตัวเดียวบนแท่น
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Act {
+    /// ยืน นั่ง หรือเกาะกิ่ง
+    Rest,
+    Walk,
+    /// วิ่ง หรือบิน
+    Run,
+    /// ก้มกิน หรือกกไข่
+    Settle,
+}
+
+const ACTS: [Act; 4] = [Act::Rest, Act::Walk, Act::Run, Act::Settle];
+
+/// ท่าของสัตว์ตัวเดียวที่ยืนอยู่จุดกลาง หันหน้าไปทาง z บวก เมทริกซ์ 16 ค่าต่อข้อต่อ
+///
+/// act คือเลขท่า 0 ยืน 1 เดิน 2 วิ่งหรือบิน 3 กินหรือกกไข่ · male ใช้กับกวาง ตัวผู้มีเขา
+#[wasm_bindgen]
+#[must_use]
+pub fn animal_pose(kind: usize, act: usize, male: bool, clock: f32) -> Vec<f32> {
+    let (Some(&species), Some(&act)) = (ALL.get(kind), ACTS.get(act)) else {
+        return Vec::new();
+    };
+    let (root, turns) = match species {
+        Species::Squirrel => Squirrel::model(act, clock).pose(clock),
+        Species::Bird => Bird::model(act, clock).pose(clock),
+        _ => Beast::model(species, act, male, clock).pose(clock),
+    };
+    let mut out = Vec::new();
+    Joints::of(species).write(root, &turns, &mut out);
+    out
+}
+
 /// ข้อต่อของชนิดหนึ่ง เก็บแค่ที่ใช้คิดท่า
 struct Joints(Vec<(Option<usize>, V3)>);
+
+impl Joints {
+    fn of(kind: Species) -> Self {
+        Joints(build(kind).0.iter().map(|b| (b.parent, b.pivot)).collect())
+    }
+
+    /// ต่อท่าจากลำตัวออกไปทีละข้อ เขียนเมทริกซ์ของทุกข้อ
+    fn write(&self, root: Pose, turns: &[Turn], out: &mut Vec<f32>) {
+        let mut chain: Vec<Pose> = Vec::with_capacity(self.0.len());
+        for (i, &(parent, pivot)) in self.0.iter().enumerate() {
+            let base = parent.map_or(root, |p| chain[p]);
+            let turn = turns.get(i).copied().unwrap_or_default();
+            let pose = base.bend(pivot, turn);
+            pose.write(out);
+            chain.push(pose);
+        }
+    }
+}
 
 pub struct Fauna {
     beasts: Vec<Beast>,
@@ -114,7 +176,7 @@ impl Fauna {
             flock,
             routes,
             blocks,
-            joints: ALL.map(|k| Joints(build(k).0.iter().map(|b| (b.parent, b.pivot)).collect())),
+            joints: ALL.map(Joints::of),
             rng,
         }
     }
@@ -155,18 +217,10 @@ impl Fauna {
                 .map(|b| b.pose(clock))
                 .collect(),
         };
-        let joints = &self.joints[kind].0;
-        let mut out = Vec::with_capacity(joints.len() * list.len() * 16);
-        let mut chain: Vec<Pose> = Vec::with_capacity(joints.len());
+        let joints = &self.joints[kind];
+        let mut out = Vec::with_capacity(joints.0.len() * list.len() * 16);
         for (root, turns) in &list {
-            chain.clear();
-            for (i, &(parent, pivot)) in joints.iter().enumerate() {
-                let base = parent.map_or(*root, |p| chain[p]);
-                let turn = turns.get(i).copied().unwrap_or_default();
-                let pose = base.bend(pivot, turn);
-                pose.write(&mut out);
-                chain.push(pose);
-            }
+            joints.write(*root, turns, &mut out);
         }
         out
     }

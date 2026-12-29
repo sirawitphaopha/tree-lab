@@ -7,6 +7,7 @@ mod decor;
 mod fauna;
 mod field;
 mod floor;
+mod items;
 mod leaves;
 mod life;
 mod math;
@@ -25,8 +26,9 @@ mod woods;
 #[cfg(test)]
 mod tests;
 
-pub use fauna::{animal_joints, build_animal};
-pub use life::{Life, Mood};
+pub use fauna::{animal_joints, animal_pose, animal_rig, build_animal};
+pub use items::{build_item, item_names};
+pub use life::{Life, Mood, bug_model};
 pub use params::{FloorParams, TreeParams};
 
 use field::Field;

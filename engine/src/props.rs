@@ -44,7 +44,7 @@ pub fn boulders(p: &FloorParams) -> impl Iterator<Item = (V3, f32)> + '_ {
         .map(|(_, q, size)| (q, size * 1.25))
 }
 
-fn stone(mesh: &mut Mesh, rng: &mut Rng, q: V3, size: f32) {
+pub fn stone(mesh: &mut Mesh, rng: &mut Rng, q: V3, size: f32) {
     let (rows, sides) = if size > 0.2 { (18u32, 26u32) } else { (9, 13) };
     let stretch = v3(
         rng.range(0.8, 1.35),
@@ -107,31 +107,36 @@ fn stone(mesh: &mut Mesh, rng: &mut Rng, q: V3, size: f32) {
 
 pub fn mushrooms(mesh: &mut Mesh, p: &FloorParams) {
     let mut rng = Rng::new(p.seed ^ 0x3A5B);
+    for _ in 0..(95.0 * p.mushrooms) as usize {
+        let q = spot(&mut rng, 1.1, 16.0, p.relief);
+        if terrain::trail(q.x, q.z) > 0.6 {
+            continue;
+        }
+        mushroom_ring(mesh, &mut rng, q, p.relief);
+    }
+}
+
+/// เห็ดหนึ่งกอ ทุกดอกในกอเป็นชนิดเดียวกัน
+pub fn mushroom_ring(mesh: &mut Mesh, rng: &mut Rng, q: V3, relief: f32) {
     const CAPS: [[f32; 3]; 4] = [
         [0.62, 0.36, 0.16],
         [0.72, 0.13, 0.07],
         [0.82, 0.74, 0.58],
         [0.48, 0.34, 0.24],
     ];
-    for _ in 0..(95.0 * p.mushrooms) as usize {
-        let q = spot(&mut rng, 1.1, 16.0, p.relief);
-        if terrain::trail(q.x, q.z) > 0.6 {
-            continue;
-        }
-        let kind = rng.next_u32() as usize % CAPS.len();
-        for _ in 0..2 + (rng.unit() * 6.0) as usize {
-            let (dx, dz) = (rng.range(-0.16, 0.16), rng.range(-0.16, 0.16));
-            let base = terrain::at(q.x + dx, q.z + dz, p.relief) - UP * 0.01;
-            let axis = (UP + rng.dir() * 0.18).norm();
-            mushroom(
-                mesh,
-                base,
-                axis,
-                rng.range(0.035, 0.105),
-                CAPS[kind],
-                kind == 1,
-            );
-        }
+    let kind = rng.next_u32() as usize % CAPS.len();
+    for _ in 0..2 + (rng.unit() * 6.0) as usize {
+        let (dx, dz) = (rng.range(-0.16, 0.16), rng.range(-0.16, 0.16));
+        let base = terrain::at(q.x + dx, q.z + dz, relief) - UP * 0.01;
+        let axis = (UP + rng.dir() * 0.18).norm();
+        mushroom(
+            mesh,
+            base,
+            axis,
+            rng.range(0.035, 0.105),
+            CAPS[kind],
+            kind == 1,
+        );
     }
 }
 
@@ -210,9 +215,9 @@ pub fn bracket(mesh: &mut Mesh, at: V3, out: V3, wide: f32, tone: f32) {
     }
 }
 
-/// ขอนไม้ล้มกับกิ่งแห้ง ก้อนไม้ใช้ลายเปลือก มอสกับเฟิร์นบนขอนเป็นแผ่นใบ
 /// ขอนไม้ล้ม x z ทิศ ความยาว รัศมี
-const PLACES: [(f32, f32, f32, f32, f32); 7] = [
+pub type Fallen = (f32, f32, f32, f32, f32);
+const PLACES: [Fallen; 7] = [
     (-6.2, 4.6, 0.35, 4.6, 0.24),
     (6.8, 6.4, 2.2, 3.4, 0.17),
     (-3.4, -6.8, 1.1, 5.2, 0.28),
@@ -222,7 +227,7 @@ const PLACES: [(f32, f32, f32, f32, f32); 7] = [
     (-7.5, 11.0, 2.1, 3.2, 0.16),
 ];
 
-fn fallen(p: &FloorParams) -> &'static [(f32, f32, f32, f32, f32)] {
+fn fallen(p: &FloorParams) -> &'static [Fallen] {
     let n = (PLACES.len() as f32 * p.logs.min(1.0)).round() as usize;
     &PLACES[..n.min(PLACES.len())]
 }
@@ -235,70 +240,88 @@ pub fn log_lines(p: &FloorParams) -> impl Iterator<Item = (V3, V3, f32)> {
     })
 }
 
+/// ขอนไม้ล้มกับกิ่งแห้ง ก้อนไม้ใช้ลายเปลือก มอสบนขอนเป็นแผ่นใบ
 pub fn logs(wood: &mut Mesh, solid: &mut Mesh, leaves: &mut Mesh, p: &FloorParams) {
     let mut rng = Rng::new(p.seed ^ 0x10C5);
-    for &(x, z, yaw, long, r) in fallen(p) {
-        let dir = v3(yaw.cos(), 0.0, yaw.sin());
-        let knots = [0.0f32, 0.3, 0.65, 1.0].map(|t| {
-            let (qx, qz) = (x + dir.x * long * (t - 0.5), z + dir.z * long * (t - 0.5));
-            let sag = 0.1 * noise3(v3(t * 3.0, x, z), 31);
-            Knot {
-                p: terrain::at(qx, qz, p.relief) + UP * (r * 0.62) + v3(sag, 0.0, -sag),
-                r: r * mix(1.05, 0.78, t),
-            }
-        });
-        let path = smooth(&knots, 0.5, 0.06, 0.16);
-        wood.log(&path, 26, 1.3, [0.60, 0.55, 0.42]);
-        for _ in 0..(long * 95.0) as usize {
-            let k = path[rng.next_u32() as usize % path.len()];
-            let a = rng.range(-1.25, 1.25);
-            let n = (UP * a.cos() + dir.cross(UP) * a.sin()).norm();
-            if noise3(k.p * 1.9 + n, 32) < -0.12 {
-                continue;
-            }
-            let size = rng.range(0.05, 0.13);
-            let tone = rng.range(0.55, 1.05);
-            let color = [0.95 * tone, 1.05 * tone, 0.6 * tone];
-            let axis = (n + rng.dir() * 0.4).norm();
-            Card {
-                wide: size * 1.7,
-                light: Some(n),
-                parts: 1,
-                ..Card::new(k.p + n * (k.r * 0.97), axis, size, Cell::Moss, color)
-            }
-            .put(leaves, &mut rng);
-        }
-        for i in 0..5 {
-            let k = path[(i * 2 + 1) * path.len() / 11];
-            let out = dir.cross(UP) * if i % 2 == 0 { 1.0 } else { -1.0 };
-            bracket(
-                solid,
-                k.p + out * k.r * 0.95 + UP * (k.r * 0.2),
-                out,
-                rng.range(0.05, 0.12),
-                rng.range(0.7, 1.05),
-            );
-        }
+    for &place in fallen(p) {
+        log(wood, solid, leaves, &mut rng, place, p.relief);
     }
     for _ in 0..(420.0 * p.logs) as usize {
         let q = spot(&mut rng, 0.9, 19.0, p.relief);
-        let yaw = rng.range(0.0, TAU);
-        let long = rng.range(0.2, 1.3);
-        let r = rng.range(0.004, 0.019);
-        let mut bend = 0.0;
-        let knots: Vec<Knot> = (0..5)
-            .map(|i| {
-                let t = i as f32 / 4.0;
-                bend += rng.range(-0.35, 0.35);
-                let a = yaw + bend;
-                let (x, z) = (q.x + a.cos() * long * t, q.z + a.sin() * long * t);
-                Knot {
-                    p: terrain::at(x, z, p.relief) + UP * (r + 0.012 + 0.03 * bend.abs()),
-                    r: r * (1.0 - 0.55 * t),
-                }
-            })
-            .collect();
-        let tone = rng.range(0.55, 1.0);
-        wood.tube(&knots, 6, 1.0, [0.8 * tone, 0.7 * tone, 0.55 * tone]);
+        stick(wood, &mut rng, q, p.relief);
     }
+}
+
+/// ขอนไม้หนึ่งท่อน มีมอสบนหลังและเห็ดหิ้งข้างขอน
+pub fn log(
+    wood: &mut Mesh,
+    solid: &mut Mesh,
+    leaves: &mut Mesh,
+    rng: &mut Rng,
+    (x, z, yaw, long, r): Fallen,
+    relief: f32,
+) {
+    let dir = v3(yaw.cos(), 0.0, yaw.sin());
+    let knots = [0.0f32, 0.3, 0.65, 1.0].map(|t| {
+        let (qx, qz) = (x + dir.x * long * (t - 0.5), z + dir.z * long * (t - 0.5));
+        let sag = 0.1 * noise3(v3(t * 3.0, x, z), 31);
+        Knot {
+            p: terrain::at(qx, qz, relief) + UP * (r * 0.62) + v3(sag, 0.0, -sag),
+            r: r * mix(1.05, 0.78, t),
+        }
+    });
+    let path = smooth(&knots, 0.5, 0.06, 0.16);
+    wood.log(&path, 26, 1.3, [0.60, 0.55, 0.42]);
+    for _ in 0..(long * 95.0) as usize {
+        let k = path[rng.next_u32() as usize % path.len()];
+        let a = rng.range(-1.25, 1.25);
+        let n = (UP * a.cos() + dir.cross(UP) * a.sin()).norm();
+        if noise3(k.p * 1.9 + n, 32) < -0.12 {
+            continue;
+        }
+        let size = rng.range(0.05, 0.13);
+        let tone = rng.range(0.55, 1.05);
+        let color = [0.95 * tone, 1.05 * tone, 0.6 * tone];
+        let axis = (n + rng.dir() * 0.4).norm();
+        Card {
+            wide: size * 1.7,
+            light: Some(n),
+            parts: 1,
+            ..Card::new(k.p + n * (k.r * 0.97), axis, size, Cell::Moss, color)
+        }
+        .put(leaves, rng);
+    }
+    for i in 0..5 {
+        let k = path[(i * 2 + 1) * path.len() / 11];
+        let out = dir.cross(UP) * if i % 2 == 0 { 1.0 } else { -1.0 };
+        bracket(
+            solid,
+            k.p + out * k.r * 0.95 + UP * (k.r * 0.2),
+            out,
+            rng.range(0.05, 0.12),
+            rng.range(0.7, 1.05),
+        );
+    }
+}
+
+/// กิ่งแห้งหนึ่งกิ่งนอนบนดิน
+pub fn stick(wood: &mut Mesh, rng: &mut Rng, q: V3, relief: f32) {
+    let yaw = rng.range(0.0, TAU);
+    let long = rng.range(0.2, 1.3);
+    let r = rng.range(0.004, 0.019);
+    let mut bend = 0.0;
+    let knots: Vec<Knot> = (0..5)
+        .map(|i| {
+            let t = i as f32 / 4.0;
+            bend += rng.range(-0.35, 0.35);
+            let a = yaw + bend;
+            let (x, z) = (q.x + a.cos() * long * t, q.z + a.sin() * long * t);
+            Knot {
+                p: terrain::at(x, z, relief) + UP * (r + 0.012 + 0.03 * bend.abs()),
+                r: r * (1.0 - 0.55 * t),
+            }
+        })
+        .collect();
+    let tone = rng.range(0.55, 1.0);
+    wood.tube(&knots, 6, 1.0, [0.8 * tone, 0.7 * tone, 0.55 * tone]);
 }

@@ -212,7 +212,7 @@ export async function views(c: Checker) {
 
 /** ปุ่มทุกปุ่มและช่องติ๊กทุกช่อง เว้นปุ่มบันทึกไฟล์กับปุ่มที่ทดสอบแยก */
 export async function buttons(c: Checker) {
-  const skip = /บันทึก|คืนค่า/;
+  const skip = /บันทึก|คืนค่า|ของในป่า/;
   const names = [...document.querySelectorAll<HTMLButtonElement>("main button, aside button:not([aria-expanded])")]
     .map((b) => b.innerText.trim())
     .filter((t) => t && !skip.test(t));

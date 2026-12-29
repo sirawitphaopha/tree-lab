@@ -3,6 +3,9 @@ import type { LifeSim } from "../engine/life";
 import type { Air } from "./air";
 import { DOT_FRAGMENT, DOT_VERTEX, WING_FRAGMENT, WING_VERTEX } from "./critterPaint";
 
+/** ตำแหน่งแมลงที่ต้องวาด มาจากทั้งฝูงหรือตัวเดียวก็ได้ */
+type Bugs = Pick<LifeSim, "winged" | "dots">;
+
 /** วาดแมลงและนกตามตำแหน่งที่ Rust คิดให้ */
 export class Critters {
   readonly group = new THREE.Group();
@@ -11,7 +14,7 @@ export class Critters {
   private body: THREE.InstancedInterleavedBuffer;
   private specks: THREE.InterleavedBuffer;
 
-  constructor(sheet: THREE.Texture, air: Air, life: LifeSim) {
+  constructor(sheet: THREE.Texture, air: Air, life: Bugs) {
     const [w, d] = [life.winged(), life.dots()];
     this.body = new THREE.InstancedInterleavedBuffer(new Float32Array(w.length), 10, 1);
     this.specks = new THREE.InterleavedBuffer(new Float32Array(d.length), 6);
@@ -22,7 +25,7 @@ export class Critters {
     this.group.add(this.wings, this.dots);
   }
 
-  update(life: LifeSim) {
+  update(life: Bugs) {
     (this.body.array as Float32Array).set(life.winged());
     (this.specks.array as Float32Array).set(life.dots());
     this.body.needsUpdate = true;
@@ -88,7 +91,7 @@ export class Critters {
     g.setAttribute("position", new THREE.InterleavedBufferAttribute(this.specks, 3, 0));
     g.setAttribute("info", new THREE.InterleavedBufferAttribute(this.specks, 3, 3));
     const m = new THREE.ShaderMaterial({
-      uniforms: { ambient: air.ambient, glow: air.glow, screen: { value: 1000 } },
+      uniforms: { ambient: air.ambient, glow: air.glow, screen: { value: 1000 }, most: { value: 90 } },
       transparent: true,
       depthWrite: false,
       vertexShader: DOT_VERTEX,
@@ -100,8 +103,9 @@ export class Critters {
     return points;
   }
 
-  /** ความสูงจอเป็นจุดภาพ คูณระยะโฟกัส ให้แมลงมีขนาดจริงไม่ว่าจอใหญ่แค่ไหน */
-  setScreen(pixels: number, fov: number) {
+  /** ความสูงจอเป็นจุดภาพ คูณระยะโฟกัส ให้แมลงมีขนาดจริงไม่ว่าจอใหญ่แค่ไหน most คือจุดหนึ่งใหญ่สุดกี่จุดภาพ */
+  setScreen(pixels: number, fov: number, most = 90) {
+    this.dots.material.uniforms.most!.value = most;
     this.dots.material.uniforms.screen!.value = pixels / (2 * Math.tan((fov * Math.PI) / 360));
   }
 

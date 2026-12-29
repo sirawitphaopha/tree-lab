@@ -42,6 +42,97 @@ impl Critter {
     fn shown(&self) -> f32 {
         if self.seen < 0.02 { 0.0 } else { self.seen }
     }
+
+    /// ตัวมีปีก สิบค่า ตำแหน่ง 3 · หันซ้ายขวา · ก้มเงย · มุมปีก · กว้างปีก · ลึกปีก · สี · ชนิด
+    fn wing(&self, clock: f32) -> Option<[f32; 10]> {
+        let (span, chord, kind) = match self.kind {
+            Kind::Butterfly => (0.075, 0.095, 0.0),
+            Kind::Moth => (0.06, 0.07, 1.0),
+            Kind::Dragonfly => (0.125, 0.048, 2.0),
+            Kind::Bird => (0.42, 0.62, 3.0),
+            _ => return None,
+        };
+        let (p, v) = (self.p, self.v);
+        let flat = (v.x * v.x + v.z * v.z).sqrt();
+        let pitch = v.y.atan2(flat.max(0.05)).clamp(-0.6, 0.6);
+        let k = self.size * self.shown();
+        Some([
+            p.x,
+            p.y,
+            p.z,
+            v.x.atan2(v.z),
+            pitch,
+            flap(self, clock),
+            span * k,
+            chord * k,
+            self.tint,
+            kind,
+        ])
+    }
+
+    /// ตัวจุดเล็ก หกค่า ตำแหน่ง 3 · ขนาด · ความสว่าง · ชนิด (0 ผึ้ง 1 แมลงหวี่ 2 หิ่งห้อย)
+    fn dot(&self, clock: f32) -> Option<[f32; 6]> {
+        let (size, glow, kind) = match self.kind {
+            Kind::Bee => (0.017, 1.0, 0.0),
+            Kind::Gnat => (0.006, 1.0, 1.0),
+            Kind::Firefly => {
+                // กะพริบเป็นจังหวะ สว่างวาบแล้วค่อยจาง
+                let beat = (clock * mix(0.28, 0.46, self.tint) + self.phase).fract();
+                (
+                    0.05,
+                    smoothstep(0.0, 0.08, beat) * smoothstep(0.62, 0.12, beat),
+                    2.0,
+                )
+            }
+            _ => return None,
+        };
+        let p = self.p;
+        Some([
+            p.x,
+            p.y,
+            p.z,
+            size * self.size * self.shown(),
+            glow * self.shown(),
+            kind,
+        ])
+    }
+}
+
+/// ลำดับเลขชนิดแมลงที่หน้าเว็บใช้ตอนวางตัวเดียว
+const BUGS: [Kind; 6] = [
+    Kind::Butterfly,
+    Kind::Moth,
+    Kind::Dragonfly,
+    Kind::Bee,
+    Kind::Gnat,
+    Kind::Firefly,
+];
+
+/// แมลงตัวเดียวที่จุดกลาง ปีกขยับตามเวลา ได้สิบค่าถ้ามีปีก หกค่าถ้าเป็นจุดเล็ก แบบเดียวกับของทั้งฝูง
+///
+/// kind คือ 0 ผีเสื้อ 1 ผีเสื้อกลางคืน 2 แมลงปอ 3 ผึ้ง 4 แมลงหวี่ 5 หิ่งห้อย · tint เลือกสี 0 ถึง 1
+/// flying กระพือปีกแบบกำลังบิน ไม่อย่างนั้นเกาะพักขยับปีกช้า ๆ พอให้ดูทรง
+#[wasm_bindgen]
+#[must_use]
+pub fn bug_model(kind: usize, tint: f32, clock: f32, flying: bool) -> Vec<f32> {
+    let Some(&kind) = BUGS.get(kind) else {
+        return Vec::new();
+    };
+    let bug = Critter {
+        kind,
+        p: V3::default(),
+        v: v3(0.0, 0.0, 0.01),
+        goal: V3::default(),
+        rest: if flying { 0.0 } else { 1.0 },
+        phase: 0.0,
+        size: 1.0,
+        tint,
+        rank: 0.0,
+        seen: 1.0,
+    };
+    let wing = bug.wing(clock).map(|w| w.to_vec());
+    wing.or_else(|| bug.dot(clock).map(|d| d.to_vec()))
+        .unwrap_or_default()
 }
 
 /// สภาพรอบตัวที่แมลงรู้สึก
@@ -182,66 +273,18 @@ impl Life {
         }
     }
 
-    /// ตัวมีปีก สิบค่าต่อตัว ตำแหน่ง 3 · หันซ้ายขวา · ก้มเงย · มุมปีก · กว้างปีก · ลึกปีก · สี · ชนิด
+    /// ตัวมีปีกทั้งหมด สิบค่าต่อตัว
     #[must_use]
     pub fn winged(&self) -> Vec<f32> {
-        let mut out = Vec::new();
-        for c in &self.list {
-            let (span, chord, kind) = match c.kind {
-                Kind::Butterfly => (0.075, 0.095, 0.0),
-                Kind::Moth => (0.06, 0.07, 1.0),
-                Kind::Dragonfly => (0.125, 0.048, 2.0),
-                Kind::Bird => (0.42, 0.62, 3.0),
-                _ => continue,
-            };
-            let flat = (c.v.x * c.v.x + c.v.z * c.v.z).sqrt();
-            let pitch = c.v.y.atan2(flat.max(0.05)).clamp(-0.6, 0.6);
-            let k = c.size * c.shown();
-            out.extend_from_slice(&[
-                c.p.x,
-                c.p.y,
-                c.p.z,
-                c.v.x.atan2(c.v.z),
-                pitch,
-                flap(c, self.clock),
-                span * k,
-                chord * k,
-                c.tint,
-                kind,
-            ]);
-        }
-        out
+        let rows = self.list.iter().filter_map(|c| c.wing(self.clock));
+        rows.flatten().collect()
     }
 
-    /// ตัวจุดเล็ก หกค่าต่อตัว ตำแหน่ง 3 · ขนาด · ความสว่าง · ชนิด (0 ผึ้ง 1 แมลงหวี่ 2 หิ่งห้อย)
+    /// ตัวจุดเล็กทั้งหมด หกค่าต่อตัว
     #[must_use]
     pub fn dots(&self) -> Vec<f32> {
-        let mut out = Vec::new();
-        for c in &self.list {
-            let (size, glow, kind) = match c.kind {
-                Kind::Bee => (0.017, 1.0, 0.0),
-                Kind::Gnat => (0.006, 1.0, 1.0),
-                Kind::Firefly => {
-                    // กะพริบเป็นจังหวะ สว่างวาบแล้วค่อยจาง
-                    let beat = (self.clock * mix(0.28, 0.46, c.tint) + c.phase).fract();
-                    (
-                        0.05,
-                        smoothstep(0.0, 0.08, beat) * smoothstep(0.62, 0.12, beat),
-                        2.0,
-                    )
-                }
-                _ => continue,
-            };
-            out.extend_from_slice(&[
-                c.p.x,
-                c.p.y,
-                c.p.z,
-                size * c.size * c.shown(),
-                glow * c.shown(),
-                kind,
-            ]);
-        }
-        out
+        let rows = self.list.iter().filter_map(|c| c.dot(self.clock));
+        rows.flatten().collect()
     }
 }
 

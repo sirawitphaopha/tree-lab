@@ -157,7 +157,10 @@ export function useTree(canvas: RefObject<HTMLCanvasElement | null>, onGrab: () 
       setStage("ready");
       if (import.meta.env.DEV && new URLSearchParams(location.search).has("check"))
         void import("./check/run").then(({ ALL_PARTS, Checker }) =>
-          setTimeout(() => void new Checker(s).run([...ALL_PARTS]), 4000),
+          setTimeout(() => {
+            const only = ALL_PARTS.filter((p) => p === new URLSearchParams(location.search).get("check"));
+            void new Checker(s).run(only.length ? only : [...ALL_PARTS]);
+          }, 4000),
         );
       push.current.bark(start.tree);
     })().catch(fail);

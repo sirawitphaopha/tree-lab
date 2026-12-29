@@ -94,13 +94,13 @@ export const WING_FRAGMENT = /* glsl */ `
 
 export const DOT_VERTEX = /* glsl */ `
         attribute vec3 info;
-        uniform float screen;
+        uniform float screen, most;
         varying vec3 vInfo;
         void main() {
           vec4 v = viewMatrix * vec4( position, 1.0 );
           gl_Position = projectionMatrix * v;
           float grow = info.z > 1.5 ? 5.0 : 1.0;
-          gl_PointSize = clamp( info.x * grow * screen / - v.z, info.z > 1.5 ? 5.0 : 1.3, 90.0 );
+          gl_PointSize = clamp( info.x * grow * screen / - v.z, info.z > 1.5 ? 5.0 : 1.3, most );
           vInfo = info;
           if ( info.x < 0.0004 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
         }`;
